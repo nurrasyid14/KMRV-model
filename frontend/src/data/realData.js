@@ -1,13 +1,25 @@
-// Generated from dataset/features_master_unscaled.csv and model/ artifacts. Do not hand-edit.
+// Generated from dataset/features_master_unscaled.csv, dataset/data_oni/oni.csv, and model/ artifacts. Do not hand-edit.
 export const realData = {
   "meta": {
     "datasetStart": "2016-01",
     "datasetEnd": "2026-03",
     "rows": 123,
     "source": "dataset/features_master_unscaled.csv",
+    "actualsSource": "dataset/data_oni/oni.csv (NOAA CPC ONI; season centered on middle month)",
+    "modelSource": "model/enso_ensemble_*m/lstm_horizon_*m.pt",
     "bestValidationHorizon": 12,
-    "phaseRule": "El Nino > +0,5 C; La Nina < -0,5 C; Netral [-0,5, +0,5]",
-    "climatology": "Anomali SST = SST - rata-rata bulan yang sama (2016-2025)"
+    "phaseRule": "El Nino >= +0,5 C; La Nina <= -0,5 C; Netral (-0,5, +0,5)",
+    "climatology": "Anomali SST = SST - rata-rata bulan yang sama (2016-2025)",
+    "forecastOrigin": "2026-03",
+    "forecastNativeHorizons": [
+      1,
+      3,
+      6,
+      9,
+      12
+    ],
+    "forecastInterpolation": "Bulan di antara horizon native diinterpolasi linear",
+    "persistenceBaseline": "ONI pada bulan forecast origin"
   },
   "latestSnapshot": {
     "period": "2026-03",
@@ -17,7 +29,7 @@ export const realData = {
     "soi": 2.0,
     "dmi": 0.285,
     "phase": "Netral",
-    "phaseRule": "oni_anom in [-0.5, +0.5]"
+    "phaseRule": "El Nino >= +0.5; La Nina <= -0.5; Netral (-0.5, +0.5)"
   },
   "latest": {
     "period": "2026-03",
@@ -34,11 +46,11 @@ export const realData = {
       "maluku": 29.211
     },
     "sstAnom": {
-      "nino34": -0.202,
-      "karimata": -0.31,
-      "makassar": -0.155,
-      "jawa": -0.516,
-      "maluku": -0.226
+      "nino34": -0.223,
+      "karimata": -0.341,
+      "makassar": -0.17,
+      "jawa": -0.567,
+      "maluku": -0.249
     },
     "split": "test",
     "phase": "Netral",
@@ -49,31 +61,31 @@ export const realData = {
     {
       "id": "nino34",
       "label": "Pasifik Ni\u00f1o 3.4",
-      "value": -0.202,
+      "value": -0.223,
       "unit": "\u00b0C"
     },
     {
       "id": "karimata",
       "label": "Selat Karimata",
-      "value": -0.31,
+      "value": -0.341,
       "unit": "\u00b0C"
     },
     {
       "id": "makassar",
       "label": "Selat Makassar",
-      "value": -0.155,
+      "value": -0.17,
       "unit": "\u00b0C"
     },
     {
       "id": "jawa",
       "label": "Selatan Jawa",
-      "value": -0.516,
+      "value": -0.567,
       "unit": "\u00b0C"
     },
     {
       "id": "maluku",
       "label": "Maluku-Papua",
-      "value": -0.226,
+      "value": -0.249,
       "unit": "\u00b0C"
     }
   ],
@@ -93,11 +105,11 @@ export const realData = {
         "maluku": 28.977
       },
       "sstAnom": {
-        "nino34": 2.439,
-        "karimata": 0.856,
-        "makassar": 0.323,
-        "jawa": 1.011,
-        "maluku": -0.508
+        "nino34": 2.374,
+        "karimata": 0.8,
+        "makassar": 0.322,
+        "jawa": 0.974,
+        "maluku": -0.5
       },
       "split": "train"
     },
@@ -116,11 +128,11 @@ export const realData = {
         "maluku": 28.809
       },
       "sstAnom": {
-        "nino34": 2.124,
-        "karimata": 0.822,
-        "makassar": 0.081,
-        "jawa": 0.945,
-        "maluku": -0.441
+        "nino34": 2.09,
+        "karimata": 0.777,
+        "makassar": 0.095,
+        "jawa": 0.882,
+        "maluku": -0.415
       },
       "split": "train"
     },
@@ -139,11 +151,11 @@ export const realData = {
         "maluku": 29.058
       },
       "sstAnom": {
-        "nino34": 1.41,
-        "karimata": 0.452,
-        "makassar": 0.347,
-        "jawa": 1.198,
-        "maluku": -0.379
+        "nino34": 1.39,
+        "karimata": 0.421,
+        "makassar": 0.331,
+        "jawa": 1.147,
+        "maluku": -0.401
       },
       "split": "train"
     },
@@ -369,11 +381,11 @@ export const realData = {
         "maluku": 29.378
       },
       "sstAnom": {
-        "nino34": -0.365,
-        "karimata": 0.37,
-        "makassar": -0.276,
-        "jawa": -0.276,
-        "maluku": -0.108
+        "nino34": -0.43,
+        "karimata": 0.313,
+        "makassar": -0.277,
+        "jawa": -0.313,
+        "maluku": -0.099
       },
       "split": "train"
     },
@@ -392,11 +404,11 @@ export const realData = {
         "maluku": 29.043
       },
       "sstAnom": {
-        "nino34": -0.063,
-        "karimata": 0.035,
-        "makassar": -0.329,
-        "jawa": -0.016,
-        "maluku": -0.207
+        "nino34": -0.097,
+        "karimata": -0.009,
+        "makassar": -0.315,
+        "jawa": -0.079,
+        "maluku": -0.18
       },
       "split": "train"
     },
@@ -415,11 +427,11 @@ export const realData = {
         "maluku": 29.241
       },
       "sstAnom": {
-        "nino34": -0.037,
-        "karimata": -0.017,
-        "makassar": -0.179,
-        "jawa": -0.155,
-        "maluku": -0.195
+        "nino34": -0.057,
+        "karimata": -0.048,
+        "makassar": -0.195,
+        "jawa": -0.206,
+        "maluku": -0.218
       },
       "split": "train"
     },
@@ -645,11 +657,11 @@ export const realData = {
         "maluku": 29.472
       },
       "sstAnom": {
-        "nino34": -0.804,
-        "karimata": -0.417,
-        "makassar": -0.384,
-        "jawa": -0.371,
-        "maluku": -0.013
+        "nino34": -0.869,
+        "karimata": -0.473,
+        "makassar": -0.385,
+        "jawa": -0.408,
+        "maluku": -0.005
       },
       "split": "train"
     },
@@ -668,11 +680,11 @@ export const realData = {
         "maluku": 29.234
       },
       "sstAnom": {
-        "nino34": -0.852,
-        "karimata": -0.397,
-        "makassar": -0.017,
-        "jawa": -0.43,
-        "maluku": -0.016
+        "nino34": -0.886,
+        "karimata": -0.442,
+        "makassar": -0.003,
+        "jawa": -0.493,
+        "maluku": 0.01
       },
       "split": "train"
     },
@@ -691,11 +703,11 @@ export const realData = {
         "maluku": 29.348
       },
       "sstAnom": {
-        "nino34": -0.982,
-        "karimata": -0.002,
-        "makassar": -0.106,
-        "jawa": 0.069,
-        "maluku": -0.089
+        "nino34": -1.002,
+        "karimata": -0.033,
+        "makassar": -0.121,
+        "jawa": 0.017,
+        "maluku": -0.112
       },
       "split": "train"
     },
@@ -921,11 +933,11 @@ export const realData = {
         "maluku": 29.003
       },
       "sstAnom": {
-        "nino34": 0.602,
-        "karimata": 0.476,
-        "makassar": -0.078,
-        "jawa": -0.157,
-        "maluku": -0.483
+        "nino34": 0.537,
+        "karimata": 0.419,
+        "makassar": -0.079,
+        "jawa": -0.194,
+        "maluku": -0.474
       },
       "split": "train"
     },
@@ -944,11 +956,11 @@ export const realData = {
         "maluku": 28.517
       },
       "sstAnom": {
-        "nino34": 0.563,
-        "karimata": 0.379,
-        "makassar": -0.317,
-        "jawa": -0.215,
-        "maluku": -0.733
+        "nino34": 0.529,
+        "karimata": 0.334,
+        "makassar": -0.303,
+        "jawa": -0.277,
+        "maluku": -0.707
       },
       "split": "train"
     },
@@ -967,11 +979,11 @@ export const realData = {
         "maluku": 28.795
       },
       "sstAnom": {
-        "nino34": 0.778,
-        "karimata": 0.461,
-        "makassar": -0.504,
-        "jawa": -0.17,
-        "maluku": -0.642
+        "nino34": 0.757,
+        "karimata": 0.43,
+        "makassar": -0.519,
+        "jawa": -0.222,
+        "maluku": -0.664
       },
       "split": "train"
     },
@@ -1197,11 +1209,11 @@ export const realData = {
         "maluku": 29.365
       },
       "sstAnom": {
-        "nino34": 0.446,
-        "karimata": -0.281,
+        "nino34": 0.381,
+        "karimata": -0.338,
         "makassar": 0.025,
-        "jawa": 0.45,
-        "maluku": -0.12
+        "jawa": 0.413,
+        "maluku": -0.112
       },
       "split": "train"
     },
@@ -1220,11 +1232,11 @@ export const realData = {
         "maluku": 29.216
       },
       "sstAnom": {
-        "nino34": 0.196,
-        "karimata": 0.232,
-        "makassar": -0.015,
-        "jawa": 0.786,
-        "maluku": -0.034
+        "nino34": 0.162,
+        "karimata": 0.188,
+        "makassar": -0.001,
+        "jawa": 0.723,
+        "maluku": -0.008
       },
       "split": "train"
     },
@@ -1243,11 +1255,11 @@ export const realData = {
         "maluku": 29.499
       },
       "sstAnom": {
-        "nino34": 0.258,
-        "karimata": 0.337,
-        "makassar": 0.021,
-        "jawa": 0.321,
-        "maluku": 0.062
+        "nino34": 0.238,
+        "karimata": 0.306,
+        "makassar": 0.006,
+        "jawa": 0.27,
+        "maluku": 0.039
       },
       "split": "train"
     },
@@ -1473,11 +1485,11 @@ export const realData = {
         "maluku": 29.972
       },
       "sstAnom": {
-        "nino34": -0.995,
-        "karimata": -0.791,
+        "nino34": -1.06,
+        "karimata": -0.848,
         "makassar": -0.391,
-        "jawa": -0.398,
-        "maluku": 0.487
+        "jawa": -0.435,
+        "maluku": 0.495
       },
       "split": "train"
     },
@@ -1496,11 +1508,11 @@ export const realData = {
         "maluku": 29.818
       },
       "sstAnom": {
-        "nino34": -1.036,
-        "karimata": -0.836,
-        "makassar": 0.051,
-        "jawa": -0.353,
-        "maluku": 0.568
+        "nino34": -1.07,
+        "karimata": -0.881,
+        "makassar": 0.065,
+        "jawa": -0.415,
+        "maluku": 0.594
       },
       "split": "train"
     },
@@ -1519,11 +1531,11 @@ export const realData = {
         "maluku": 29.79
       },
       "sstAnom": {
-        "nino34": -0.783,
-        "karimata": -0.282,
-        "makassar": 0.105,
-        "jawa": -0.307,
-        "maluku": 0.353
+        "nino34": -0.803,
+        "karimata": -0.313,
+        "makassar": 0.089,
+        "jawa": -0.358,
+        "maluku": 0.331
       },
       "split": "train"
     },
@@ -1749,11 +1761,11 @@ export const realData = {
         "maluku": 29.419
       },
       "sstAnom": {
-        "nino34": -0.919,
-        "karimata": 0.034,
+        "nino34": -0.984,
+        "karimata": -0.022,
         "makassar": -0.051,
-        "jawa": 0.171,
-        "maluku": -0.067
+        "jawa": 0.134,
+        "maluku": -0.059
       },
       "split": "val"
     },
@@ -1772,11 +1784,11 @@ export const realData = {
         "maluku": 29.305
       },
       "sstAnom": {
-        "nino34": -0.873,
-        "karimata": 0.18,
-        "makassar": -0.052,
-        "jawa": -0.065,
-        "maluku": 0.055
+        "nino34": -0.907,
+        "karimata": 0.135,
+        "makassar": -0.038,
+        "jawa": -0.128,
+        "maluku": 0.081
       },
       "split": "val"
     },
@@ -1795,11 +1807,11 @@ export const realData = {
         "maluku": 29.687
       },
       "sstAnom": {
-        "nino34": -1.108,
-        "karimata": 0.367,
-        "makassar": 0.232,
-        "jawa": -0.033,
-        "maluku": 0.25
+        "nino34": -1.129,
+        "karimata": 0.336,
+        "makassar": 0.217,
+        "jawa": -0.085,
+        "maluku": 0.227
       },
       "split": "val"
     },
@@ -2025,11 +2037,11 @@ export const realData = {
         "maluku": 29.58
       },
       "sstAnom": {
-        "nino34": -0.763,
-        "karimata": -0.334,
+        "nino34": -0.828,
+        "karimata": -0.391,
         "makassar": 0.089,
-        "jawa": -0.25,
-        "maluku": 0.094
+        "jawa": -0.287,
+        "maluku": 0.103
       },
       "split": "val"
     },
@@ -2048,11 +2060,11 @@ export const realData = {
         "maluku": 29.382
       },
       "sstAnom": {
-        "nino34": -0.613,
-        "karimata": -0.26,
-        "makassar": -0.184,
-        "jawa": -0.684,
-        "maluku": 0.132
+        "nino34": -0.647,
+        "karimata": -0.305,
+        "makassar": -0.17,
+        "jawa": -0.746,
+        "maluku": 0.158
       },
       "split": "val"
     },
@@ -2071,11 +2083,11 @@ export const realData = {
         "maluku": 29.715
       },
       "sstAnom": {
-        "nino34": -0.24,
-        "karimata": -0.836,
-        "makassar": 0.062,
-        "jawa": -0.384,
-        "maluku": 0.279
+        "nino34": -0.26,
+        "karimata": -0.867,
+        "makassar": 0.046,
+        "jawa": -0.436,
+        "maluku": 0.256
       },
       "split": "val"
     },
@@ -2301,11 +2313,11 @@ export const realData = {
         "maluku": 29.543
       },
       "sstAnom": {
-        "nino34": 1.846,
-        "karimata": 0.735,
-        "makassar": 0.63,
-        "jawa": 0.225,
-        "maluku": 0.057
+        "nino34": 1.781,
+        "karimata": 0.678,
+        "makassar": 0.629,
+        "jawa": 0.189,
+        "maluku": 0.065
       },
       "split": "test"
     },
@@ -2324,11 +2336,11 @@ export const realData = {
         "maluku": 29.12
       },
       "sstAnom": {
-        "nino34": 1.398,
-        "karimata": 0.467,
-        "makassar": 0.282,
-        "jawa": 0.694,
-        "maluku": -0.13
+        "nino34": 1.364,
+        "karimata": 0.423,
+        "makassar": 0.296,
+        "jawa": 0.631,
+        "maluku": -0.104
       },
       "split": "test"
     },
@@ -2347,11 +2359,11 @@ export const realData = {
         "maluku": 29.407
       },
       "sstAnom": {
-        "nino34": 1.004,
-        "karimata": 0.189,
-        "makassar": -0.126,
-        "jawa": -0.102,
-        "maluku": -0.03
+        "nino34": 0.984,
+        "karimata": 0.158,
+        "makassar": -0.142,
+        "jawa": -0.154,
+        "maluku": -0.053
       },
       "split": "test"
     },
@@ -2577,11 +2589,11 @@ export const realData = {
         "maluku": 30.063
       },
       "sstAnom": {
-        "nino34": -0.838,
-        "karimata": -0.082,
-        "makassar": 0.118,
-        "jawa": -0.035,
-        "maluku": 0.578
+        "nino34": -0.903,
+        "karimata": -0.138,
+        "makassar": 0.117,
+        "jawa": -0.072,
+        "maluku": 0.586
       },
       "split": "test"
     },
@@ -2600,11 +2612,11 @@ export const realData = {
         "maluku": 29.795
       },
       "sstAnom": {
-        "nino34": -0.506,
-        "karimata": -0.174,
-        "makassar": 0.359,
-        "jawa": -0.034,
-        "maluku": 0.545
+        "nino34": -0.54,
+        "karimata": -0.219,
+        "makassar": 0.373,
+        "jawa": -0.097,
+        "maluku": 0.571
       },
       "split": "test"
     },
@@ -2623,11 +2635,11 @@ export const realData = {
         "maluku": 30.054
       },
       "sstAnom": {
-        "nino34": -0.098,
-        "karimata": -0.357,
-        "makassar": 0.303,
-        "jawa": 0.079,
-        "maluku": 0.617
+        "nino34": -0.118,
+        "karimata": -0.388,
+        "makassar": 0.288,
+        "jawa": 0.027,
+        "maluku": 0.595
       },
       "split": "test"
     },
@@ -2853,11 +2865,11 @@ export const realData = {
         "maluku": 29.568
       },
       "sstAnom": {
-        "nino34": -0.65,
-        "karimata": -0.566,
-        "makassar": -0.003,
-        "jawa": -0.369,
-        "maluku": 0.083
+        "nino34": -0.715,
+        "karimata": -0.622,
+        "makassar": -0.004,
+        "jawa": -0.406,
+        "maluku": 0.091
       },
       "split": "test"
     },
@@ -2876,11 +2888,11 @@ export const realData = {
         "maluku": 29.511
       },
       "sstAnom": {
-        "nino34": -0.339,
-        "karimata": -0.449,
-        "makassar": 0.14,
-        "jawa": -0.627,
-        "maluku": 0.261
+        "nino34": -0.372,
+        "karimata": -0.494,
+        "makassar": 0.154,
+        "jawa": -0.69,
+        "maluku": 0.287
       },
       "split": "test"
     },
@@ -2899,11 +2911,11 @@ export const realData = {
         "maluku": 29.211
       },
       "sstAnom": {
-        "nino34": -0.202,
-        "karimata": -0.31,
-        "makassar": -0.155,
-        "jawa": -0.516,
-        "maluku": -0.226
+        "nino34": -0.223,
+        "karimata": -0.341,
+        "makassar": -0.17,
+        "jawa": -0.567,
+        "maluku": -0.249
       },
       "split": "test"
     }
@@ -2914,35 +2926,35 @@ export const realData = {
       "name": "Pasifik Ni\u00f1o 3.4",
       "key": "nino34",
       "sst": 27.206,
-      "anomaly": -0.202
+      "anomaly": -0.223
     },
     {
       "id": "makassar",
       "name": "Selat Makassar",
       "key": "makassar",
       "sst": 29.221,
-      "anomaly": -0.155
+      "anomaly": -0.17
     },
     {
       "id": "karimata",
       "name": "Selat Karimata",
       "key": "karimata",
       "sst": 28.396,
-      "anomaly": -0.31
+      "anomaly": -0.341
     },
     {
       "id": "jawa",
       "name": "Selatan Jawa",
       "key": "jawa",
       "sst": 28.719,
-      "anomaly": -0.516
+      "anomaly": -0.567
     },
     {
       "id": "maluku",
       "name": "Maluku-Papua",
       "key": "maluku",
       "sst": 29.211,
-      "anomaly": -0.226
+      "anomaly": -0.249
     }
   ],
   "facts": {
@@ -2961,7 +2973,7 @@ export const realData = {
     },
     "warmestRegion": {
       "name": "Selat Makassar",
-      "anomaly": -0.155
+      "anomaly": -0.17
     }
   },
   "metrics": {
@@ -3294,27 +3306,27 @@ export const realData = {
   "derived": {
     "1": {
       "kmrvMae": 0.162,
-      "persistenceMae": 0.148,
+      "persistenceMae": 0.141,
       "samples": 16
     },
     "3": {
       "kmrvMae": 0.322,
-      "persistenceMae": 0.185,
+      "persistenceMae": 0.462,
       "samples": 16
     },
     "6": {
       "kmrvMae": 0.772,
-      "persistenceMae": 0.244,
+      "persistenceMae": 0.953,
       "samples": 16
     },
     "9": {
       "kmrvMae": 0.308,
-      "persistenceMae": 0.15,
+      "persistenceMae": 0.247,
       "samples": 7
     },
     "12": {
       "kmrvMae": 0.196,
-      "persistenceMae": 0.237,
+      "persistenceMae": 0.11,
       "samples": 4
     }
   },
@@ -3322,6 +3334,8 @@ export const realData = {
     "1": [
       {
         "date": "2024-12-01",
+        "origin_date": "2024-12-01",
+        "target_date": "2025-01-01",
         "actual_oni": -0.46,
         "lstm_oni": -0.581,
         "actual_phase": 1,
@@ -3329,6 +3343,8 @@ export const realData = {
       },
       {
         "date": "2025-01-01",
+        "origin_date": "2025-01-01",
+        "target_date": "2025-02-01",
         "actual_oni": -0.22,
         "lstm_oni": -0.489,
         "actual_phase": 1,
@@ -3336,6 +3352,8 @@ export const realData = {
       },
       {
         "date": "2025-02-01",
+        "origin_date": "2025-02-01",
+        "target_date": "2025-03-01",
         "actual_oni": -0.08,
         "lstm_oni": -0.243,
         "actual_phase": 1,
@@ -3343,6 +3361,8 @@ export const realData = {
       },
       {
         "date": "2025-03-01",
+        "origin_date": "2025-03-01",
+        "target_date": "2025-04-01",
         "actual_oni": 0.02,
         "lstm_oni": -0.177,
         "actual_phase": 1,
@@ -3350,6 +3370,8 @@ export const realData = {
       },
       {
         "date": "2025-04-01",
+        "origin_date": "2025-04-01",
+        "target_date": "2025-05-01",
         "actual_oni": -0.04,
         "lstm_oni": 0.003,
         "actual_phase": 1,
@@ -3357,6 +3379,8 @@ export const realData = {
       },
       {
         "date": "2025-05-01",
+        "origin_date": "2025-05-01",
+        "target_date": "2025-06-01",
         "actual_oni": -0.02,
         "lstm_oni": -0.046,
         "actual_phase": 1,
@@ -3364,6 +3388,8 @@ export const realData = {
       },
       {
         "date": "2025-06-01",
+        "origin_date": "2025-06-01",
+        "target_date": "2025-07-01",
         "actual_oni": -0.11,
         "lstm_oni": -0.142,
         "actual_phase": 1,
@@ -3371,6 +3397,8 @@ export const realData = {
       },
       {
         "date": "2025-07-01",
+        "origin_date": "2025-07-01",
+        "target_date": "2025-08-01",
         "actual_oni": -0.26,
         "lstm_oni": -0.272,
         "actual_phase": 1,
@@ -3378,6 +3406,8 @@ export const realData = {
       },
       {
         "date": "2025-08-01",
+        "origin_date": "2025-08-01",
+        "target_date": "2025-09-01",
         "actual_oni": -0.43,
         "lstm_oni": -0.466,
         "actual_phase": 1,
@@ -3385,6 +3415,8 @@ export const realData = {
       },
       {
         "date": "2025-09-01",
+        "origin_date": "2025-09-01",
+        "target_date": "2025-10-01",
         "actual_oni": -0.57,
         "lstm_oni": -0.69,
         "actual_phase": 0,
@@ -3392,6 +3424,8 @@ export const realData = {
       },
       {
         "date": "2025-10-01",
+        "origin_date": "2025-10-01",
+        "target_date": "2025-11-01",
         "actual_oni": -0.61,
         "lstm_oni": -0.796,
         "actual_phase": 0,
@@ -3399,6 +3433,8 @@ export const realData = {
       },
       {
         "date": "2025-11-01",
+        "origin_date": "2025-11-01",
+        "target_date": "2025-12-01",
         "actual_oni": -0.6,
         "lstm_oni": -0.756,
         "actual_phase": 0,
@@ -3406,6 +3442,8 @@ export const realData = {
       },
       {
         "date": "2025-12-01",
+        "origin_date": "2025-12-01",
+        "target_date": "2026-01-01",
         "actual_oni": -0.39,
         "lstm_oni": -0.629,
         "actual_phase": 1,
@@ -3413,6 +3451,8 @@ export const realData = {
       },
       {
         "date": "2026-01-01",
+        "origin_date": "2026-01-01",
+        "target_date": "2026-02-01",
         "actual_oni": -0.21,
         "lstm_oni": -0.5,
         "actual_phase": 1,
@@ -3420,6 +3460,8 @@ export const realData = {
       },
       {
         "date": "2026-02-01",
+        "origin_date": "2026-02-01",
+        "target_date": "2026-03-01",
         "actual_oni": 0.11,
         "lstm_oni": -0.206,
         "actual_phase": 1,
@@ -3427,6 +3469,8 @@ export const realData = {
       },
       {
         "date": "2026-03-01",
+        "origin_date": "2026-03-01",
+        "target_date": "2026-04-01",
         "actual_oni": 0.46,
         "lstm_oni": 0.067,
         "actual_phase": 1,
@@ -3436,6 +3480,8 @@ export const realData = {
     "3": [
       {
         "date": "2024-12-01",
+        "origin_date": "2024-12-01",
+        "target_date": "2025-03-01",
         "actual_oni": -0.08,
         "lstm_oni": -0.384,
         "actual_phase": 1,
@@ -3443,6 +3489,8 @@ export const realData = {
       },
       {
         "date": "2025-01-01",
+        "origin_date": "2025-01-01",
+        "target_date": "2025-04-01",
         "actual_oni": 0.02,
         "lstm_oni": -0.187,
         "actual_phase": 1,
@@ -3450,6 +3498,8 @@ export const realData = {
       },
       {
         "date": "2025-02-01",
+        "origin_date": "2025-02-01",
+        "target_date": "2025-05-01",
         "actual_oni": -0.04,
         "lstm_oni": 0.085,
         "actual_phase": 1,
@@ -3457,6 +3507,8 @@ export const realData = {
       },
       {
         "date": "2025-03-01",
+        "origin_date": "2025-03-01",
+        "target_date": "2025-06-01",
         "actual_oni": -0.02,
         "lstm_oni": 0.078,
         "actual_phase": 1,
@@ -3464,6 +3516,8 @@ export const realData = {
       },
       {
         "date": "2025-04-01",
+        "origin_date": "2025-04-01",
+        "target_date": "2025-07-01",
         "actual_oni": -0.11,
         "lstm_oni": 0.082,
         "actual_phase": 1,
@@ -3471,6 +3525,8 @@ export const realData = {
       },
       {
         "date": "2025-05-01",
+        "origin_date": "2025-05-01",
+        "target_date": "2025-08-01",
         "actual_oni": -0.26,
         "lstm_oni": -0.186,
         "actual_phase": 1,
@@ -3478,6 +3534,8 @@ export const realData = {
       },
       {
         "date": "2025-06-01",
+        "origin_date": "2025-06-01",
+        "target_date": "2025-09-01",
         "actual_oni": -0.43,
         "lstm_oni": -0.411,
         "actual_phase": 1,
@@ -3485,6 +3543,8 @@ export const realData = {
       },
       {
         "date": "2025-07-01",
+        "origin_date": "2025-07-01",
+        "target_date": "2025-10-01",
         "actual_oni": -0.57,
         "lstm_oni": -0.589,
         "actual_phase": 0,
@@ -3492,6 +3552,8 @@ export const realData = {
       },
       {
         "date": "2025-08-01",
+        "origin_date": "2025-08-01",
+        "target_date": "2025-11-01",
         "actual_oni": -0.61,
         "lstm_oni": -0.77,
         "actual_phase": 0,
@@ -3499,6 +3561,8 @@ export const realData = {
       },
       {
         "date": "2025-09-01",
+        "origin_date": "2025-09-01",
+        "target_date": "2025-12-01",
         "actual_oni": -0.6,
         "lstm_oni": -0.858,
         "actual_phase": 0,
@@ -3506,6 +3570,8 @@ export const realData = {
       },
       {
         "date": "2025-10-01",
+        "origin_date": "2025-10-01",
+        "target_date": "2026-01-01",
         "actual_oni": -0.39,
         "lstm_oni": -0.823,
         "actual_phase": 1,
@@ -3513,6 +3579,8 @@ export const realData = {
       },
       {
         "date": "2025-11-01",
+        "origin_date": "2025-11-01",
+        "target_date": "2026-02-01",
         "actual_oni": -0.21,
         "lstm_oni": -0.664,
         "actual_phase": 1,
@@ -3520,6 +3588,8 @@ export const realData = {
       },
       {
         "date": "2025-12-01",
+        "origin_date": "2025-12-01",
+        "target_date": "2026-03-01",
         "actual_oni": 0.11,
         "lstm_oni": -0.451,
         "actual_phase": 1,
@@ -3527,6 +3597,8 @@ export const realData = {
       },
       {
         "date": "2026-01-01",
+        "origin_date": "2026-01-01",
+        "target_date": "2026-04-01",
         "actual_oni": 0.46,
         "lstm_oni": -0.091,
         "actual_phase": 1,
@@ -3534,6 +3606,8 @@ export const realData = {
       },
       {
         "date": "2026-02-01",
+        "origin_date": "2026-02-01",
+        "target_date": "2026-05-01",
         "actual_oni": 0.95,
         "lstm_oni": 0.225,
         "actual_phase": 2,
@@ -3541,6 +3615,8 @@ export const realData = {
       },
       {
         "date": "2026-03-01",
+        "origin_date": "2026-03-01",
+        "target_date": "2026-06-01",
         "actual_oni": 1.39,
         "lstm_oni": 0.415,
         "actual_phase": 2,
@@ -3550,6 +3626,8 @@ export const realData = {
     "6": [
       {
         "date": "2024-12-01",
+        "origin_date": "2024-12-01",
+        "target_date": "2025-06-01",
         "actual_oni": -0.02,
         "lstm_oni": -0.198,
         "actual_phase": 1,
@@ -3557,6 +3635,8 @@ export const realData = {
       },
       {
         "date": "2025-01-01",
+        "origin_date": "2025-01-01",
+        "target_date": "2025-07-01",
         "actual_oni": -0.11,
         "lstm_oni": -0.083,
         "actual_phase": 1,
@@ -3564,6 +3644,8 @@ export const realData = {
       },
       {
         "date": "2025-02-01",
+        "origin_date": "2025-02-01",
+        "target_date": "2025-08-01",
         "actual_oni": -0.26,
         "lstm_oni": -0.023,
         "actual_phase": 1,
@@ -3571,6 +3653,8 @@ export const realData = {
       },
       {
         "date": "2025-03-01",
+        "origin_date": "2025-03-01",
+        "target_date": "2025-09-01",
         "actual_oni": -0.43,
         "lstm_oni": -0.258,
         "actual_phase": 1,
@@ -3578,6 +3662,8 @@ export const realData = {
       },
       {
         "date": "2025-04-01",
+        "origin_date": "2025-04-01",
+        "target_date": "2025-10-01",
         "actual_oni": -0.57,
         "lstm_oni": -0.434,
         "actual_phase": 0,
@@ -3585,6 +3671,8 @@ export const realData = {
       },
       {
         "date": "2025-05-01",
+        "origin_date": "2025-05-01",
+        "target_date": "2025-11-01",
         "actual_oni": -0.61,
         "lstm_oni": -0.874,
         "actual_phase": 0,
@@ -3592,6 +3680,8 @@ export const realData = {
       },
       {
         "date": "2025-06-01",
+        "origin_date": "2025-06-01",
+        "target_date": "2025-12-01",
         "actual_oni": -0.6,
         "lstm_oni": -0.986,
         "actual_phase": 0,
@@ -3599,6 +3689,8 @@ export const realData = {
       },
       {
         "date": "2025-07-01",
+        "origin_date": "2025-07-01",
+        "target_date": "2026-01-01",
         "actual_oni": -0.39,
         "lstm_oni": -0.982,
         "actual_phase": 1,
@@ -3606,6 +3698,8 @@ export const realData = {
       },
       {
         "date": "2025-08-01",
+        "origin_date": "2025-08-01",
+        "target_date": "2026-02-01",
         "actual_oni": -0.21,
         "lstm_oni": -0.893,
         "actual_phase": 1,
@@ -3613,6 +3707,8 @@ export const realData = {
       },
       {
         "date": "2025-09-01",
+        "origin_date": "2025-09-01",
+        "target_date": "2026-03-01",
         "actual_oni": 0.11,
         "lstm_oni": -0.713,
         "actual_phase": 1,
@@ -3620,6 +3716,8 @@ export const realData = {
       },
       {
         "date": "2025-10-01",
+        "origin_date": "2025-10-01",
+        "target_date": "2026-04-01",
         "actual_oni": 0.46,
         "lstm_oni": -0.54,
         "actual_phase": 1,
@@ -3627,6 +3725,8 @@ export const realData = {
       },
       {
         "date": "2025-11-01",
+        "origin_date": "2025-11-01",
+        "target_date": "2026-05-01",
         "actual_oni": 0.95,
         "lstm_oni": -0.257,
         "actual_phase": 2,
@@ -3634,6 +3734,8 @@ export const realData = {
       },
       {
         "date": "2025-12-01",
+        "origin_date": "2025-12-01",
+        "target_date": "2026-06-01",
         "actual_oni": 1.39,
         "lstm_oni": -0.127,
         "actual_phase": 2,
@@ -3641,6 +3743,8 @@ export const realData = {
       },
       {
         "date": "2026-01-01",
+        "origin_date": "2026-01-01",
+        "target_date": "2026-07-01",
         "actual_oni": 1.8,
         "lstm_oni": 0.188,
         "actual_phase": 2,
@@ -3648,6 +3752,8 @@ export const realData = {
       },
       {
         "date": "2026-02-01",
+        "origin_date": "2026-02-01",
+        "target_date": "2026-08-01",
         "actual_oni": 2.16,
         "lstm_oni": 0.423,
         "actual_phase": 2,
@@ -3655,6 +3761,8 @@ export const realData = {
       },
       {
         "date": "2026-03-01",
+        "origin_date": "2026-03-01",
+        "target_date": "2026-09-01",
         "actual_oni": 2.46,
         "lstm_oni": 0.673,
         "actual_phase": 2,
@@ -3664,6 +3772,8 @@ export const realData = {
     "9": [
       {
         "date": "2024-12-01",
+        "origin_date": "2024-12-01",
+        "target_date": "2025-09-01",
         "actual_oni": -0.43,
         "lstm_oni": -0.525,
         "actual_phase": 1,
@@ -3671,6 +3781,8 @@ export const realData = {
       },
       {
         "date": "2025-01-01",
+        "origin_date": "2025-01-01",
+        "target_date": "2025-10-01",
         "actual_oni": -0.57,
         "lstm_oni": -0.5,
         "actual_phase": 0,
@@ -3678,6 +3790,8 @@ export const realData = {
       },
       {
         "date": "2025-02-01",
+        "origin_date": "2025-02-01",
+        "target_date": "2025-11-01",
         "actual_oni": -0.61,
         "lstm_oni": -0.502,
         "actual_phase": 0,
@@ -3685,6 +3799,8 @@ export const realData = {
       },
       {
         "date": "2025-03-01",
+        "origin_date": "2025-03-01",
+        "target_date": "2025-12-01",
         "actual_oni": -0.6,
         "lstm_oni": -0.668,
         "actual_phase": 0,
@@ -3692,6 +3808,8 @@ export const realData = {
       },
       {
         "date": "2025-04-01",
+        "origin_date": "2025-04-01",
+        "target_date": "2026-01-01",
         "actual_oni": -0.39,
         "lstm_oni": -0.661,
         "actual_phase": 1,
@@ -3699,6 +3817,8 @@ export const realData = {
       },
       {
         "date": "2025-05-01",
+        "origin_date": "2025-05-01",
+        "target_date": "2026-02-01",
         "actual_oni": -0.21,
         "lstm_oni": -0.838,
         "actual_phase": 1,
@@ -3706,6 +3826,8 @@ export const realData = {
       },
       {
         "date": "2025-06-01",
+        "origin_date": "2025-06-01",
+        "target_date": "2026-03-01",
         "actual_oni": 0.11,
         "lstm_oni": -0.809,
         "actual_phase": 1,
@@ -3715,6 +3837,8 @@ export const realData = {
     "12": [
       {
         "date": "2024-12-01",
+        "origin_date": "2024-12-01",
+        "target_date": "2025-12-01",
         "actual_oni": -0.6,
         "lstm_oni": -0.297,
         "actual_phase": 0,
@@ -3722,6 +3846,8 @@ export const realData = {
       },
       {
         "date": "2025-01-01",
+        "origin_date": "2025-01-01",
+        "target_date": "2026-01-01",
         "actual_oni": -0.39,
         "lstm_oni": -0.302,
         "actual_phase": 1,
@@ -3729,6 +3855,8 @@ export const realData = {
       },
       {
         "date": "2025-02-01",
+        "origin_date": "2025-02-01",
+        "target_date": "2026-02-01",
         "actual_oni": -0.21,
         "lstm_oni": -0.238,
         "actual_phase": 1,
@@ -3736,6 +3864,8 @@ export const realData = {
       },
       {
         "date": "2025-03-01",
+        "origin_date": "2025-03-01",
+        "target_date": "2026-03-01",
         "actual_oni": 0.11,
         "lstm_oni": -0.255,
         "actual_phase": 1,
@@ -4742,19 +4872,19 @@ export const realData = {
       {
         "date": "10/26",
         "actual": null,
-        "prediction": 0.179,
+        "prediction": 0.627,
         "isPrediction": true
       },
       {
         "date": "11/26",
         "actual": null,
-        "prediction": -0.315,
+        "prediction": 0.58,
         "isPrediction": true
       },
       {
         "date": "12/26",
         "actual": null,
-        "prediction": -0.809,
+        "prediction": 0.534,
         "isPrediction": true
       }
     ],
@@ -4822,37 +4952,37 @@ export const realData = {
       {
         "date": "10/26",
         "actual": null,
-        "prediction": 0.179,
+        "prediction": 0.627,
         "isPrediction": true
       },
       {
         "date": "11/26",
         "actual": null,
-        "prediction": -0.315,
+        "prediction": 0.58,
         "isPrediction": true
       },
       {
         "date": "12/26",
         "actual": null,
-        "prediction": -0.809,
+        "prediction": 0.534,
         "isPrediction": true
       },
       {
         "date": "01/27",
         "actual": null,
-        "prediction": -0.624,
+        "prediction": 0.337,
         "isPrediction": true
       },
       {
         "date": "02/27",
         "actual": null,
-        "prediction": -0.44,
+        "prediction": 0.14,
         "isPrediction": true
       },
       {
         "date": "03/27",
         "actual": null,
-        "prediction": -0.255,
+        "prediction": -0.057,
         "isPrediction": true
       }
     ]
@@ -4879,7 +5009,7 @@ export const realData = {
         "test": 0.198
       },
       "maeModel": 0.162,
-      "maeBaseline": 0.148,
+      "maeBaseline": 0.141,
       "matrix": [
         [
           3,
@@ -4920,7 +5050,7 @@ export const realData = {
         "test": 0.417
       },
       "maeModel": 0.322,
-      "maeBaseline": 0.185,
+      "maeBaseline": 0.462,
       "matrix": [
         [
           0,
@@ -4938,7 +5068,7 @@ export const realData = {
           0
         ]
       ],
-      "matrixNote": "Akurasi 68.8% semu \u2014 model memprediksi mayoritas sampel uji sebagai Netral."
+      "matrixNote": "Akurasi 68.8% semu \u2014 model memprediksi seluruh sampel uji sebagai Netral."
     },
     "6": {
       "label": "6 bulan",
@@ -4961,7 +5091,7 @@ export const realData = {
         "test": 0.982
       },
       "maeModel": 0.772,
-      "maeBaseline": 0.244,
+      "maeBaseline": 0.953,
       "matrix": [
         [
           1,
@@ -5002,7 +5132,7 @@ export const realData = {
         "test": 0.438
       },
       "maeModel": 0.308,
-      "maeBaseline": 0.15,
+      "maeBaseline": 0.247,
       "matrix": [
         [
           1,
@@ -5043,7 +5173,7 @@ export const realData = {
         "test": 0.242
       },
       "maeModel": 0.196,
-      "maeBaseline": 0.237,
+      "maeBaseline": 0.11,
       "matrix": [
         [
           1,

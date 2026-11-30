@@ -1,6 +1,7 @@
 """Export real dataset and model artifacts for the dashboard.
 
-Observations come from dataset/features_master_unscaled.csv (physical units).
+History comes from dataset/features_master_unscaled.csv (physical units).
+Post-origin observations come from dataset/data_oni/oni.csv (NOAA CPC ONI).
 Model metrics and test predictions come from model/ artifacts.
 Writes frontend/src/data/realData.js. No mock values.
 """
@@ -46,10 +47,10 @@ class DotDict(dict):
 
 
 def phase(value: float) -> str:
-    """Classify phase from ONI anomaly with boundary inclusive for Netral."""
-    if value > 0.5:
+    """Classify phase using the NOAA CPC boundaries (+/-0.5 inclusive)."""
+    if value >= 0.5:
         return "El Nino"
-    if value < -0.5:
+    if value <= -0.5:
         return "La Nina"
     return "Netral"
 
@@ -111,6 +112,10 @@ def load_history(root: Path | str = ROOT) -> list[dict[str, Any]]:
     master = master.sort_values("time").reset_index(drop=True)
     master["month"] = master["time"].dt.month
 
+    # Use a fixed pre-current-year baseline so the latest months do not
+    # contribute to their own seasonal climatology.
+    baseline_year = int(master["time"].dt.year.max()) - 1
+    baseline = master[master["time"].dt.year <= baseline_year]
     for key, column in REGION_KEYS.items():
         if column not in master.columns:
             sys.stderr.write(
@@ -124,8 +129,8 @@ def load_history(root: Path | str = ROOT) -> list[dict[str, Any]]:
                 + "\n"
             )
             sys.exit(2)
-        climatology = master.groupby("month")[column].transform("mean")
-        master[f"anom_{key}"] = master[column] - climatology
+        climatology = baseline.groupby("month")[column].mean()
+        master[f"anom_{key}"] = master[column] - master["month"].map(climatology)
 
     history = []
     for _, row in master.iterrows():
@@ -152,6 +157,7 @@ def load_history(root: Path | str = ROOT) -> list[dict[str, Any]]:
 
 
 def load_predictions(horizon: int, root: Path | str = ROOT) -> list[dict[str, Any]]:
+    """Return test predictions with target-month labels and origin persistence."""
     root_p = Path(root)
     csv_p = root_p / "model" / f"enso_ensemble_{horizon}m" / f"test_predictions_horizon_{horizon}m.csv"
     if not csv_p.exists():
@@ -161,68 +167,107 @@ def load_predictions(horizon: int, root: Path | str = ROOT) -> list[dict[str, An
         )
         sys.exit(1)
 
-    pred_df = pd.read_csv(csv_p)
-    pred_df["time"] = pd.to_datetime(pred_df["time"])
-    pred_map = {row["time"].strftime("%Y-%m"): row for _, row in pred_df.iterrows()}
+    pred_df = pd.read_csv(csv_p, parse_dates=["time"])
 
-    test_feat_p = root_p / "dataset" / "test_features.csv"
-    if not test_feat_p.exists():
+    master_p = root_p / "dataset" / "features_master_unscaled.csv"
+    if not master_p.exists():
         sys.stderr.write(
             json.dumps(
-                {"error": "ARTIFACT_MISSING", "detail": f"{test_feat_p} not found", "exit_code": 1}
+                {"error": "ARTIFACT_MISSING", "detail": f"{master_p} not found", "exit_code": 1}
             )
             + "\n"
         )
         sys.exit(1)
-    test_feat = pd.read_csv(test_feat_p)
-    test_feat["time"] = pd.to_datetime(test_feat["time"])
-
-    master_p = root_p / "dataset" / "features_master_unscaled.csv"
-    master = pd.read_csv(master_p)
-    master["time"] = pd.to_datetime(master["time"])
-    master = master.sort_values("time").reset_index(drop=True)
-    oni_by_period = {row["time"].strftime("%Y-%m"): row["oni_anom"] for _, row in master.iterrows()}
+    master = pd.read_csv(master_p, parse_dates=["time"]).sort_values("time")
+    oni_by_period = {
+        row["time"].strftime("%Y-%m"): float(row["oni_anom"]) for _, row in master.iterrows()
+    }
 
     rows = []
-    for _, row in test_feat.iterrows():
-        period = row["time"].strftime("%Y-%m")
-        prev_month = (row["time"] - pd.DateOffset(months=1)).strftime("%Y-%m")
-        persistence_oni = oni_by_period.get(prev_month, row["oni_anom"])
-        actual_phase = phase(row["oni_anom"])
-
-        if period in pred_map:
-            prow = pred_map[period]
-            pred_phase_raw = prow.get(f"predicted_phase_lead_{horizon}m")
-            pred_phase = (
-                PHASE_NAMES.get(int(pred_phase_raw), str(pred_phase_raw))
-                if pd.notna(pred_phase_raw)
-                else None
-            )
-            lstm_oni = (
-                round(float(prow[f"lstm_oni_lead_{horizon}m"]), 3)
-                if pd.notna(prow.get(f"lstm_oni_lead_{horizon}m"))
-                else None
-            )
-        else:
-            pred_phase = None
-            lstm_oni = None
-
+    for _, row in pred_df.iterrows():
+        origin = row["time"].strftime("%Y-%m")
+        target = (row["time"] + pd.DateOffset(months=horizon)).strftime("%Y-%m")
+        if origin not in oni_by_period:
+            raise ValueError(f"missing origin ONI for {origin}")
+        actual_oni = float(row[f"actual_oni_lead_{horizon}m"])
+        predicted_phase_raw = row.get(f"predicted_phase_lead_{horizon}m")
         rows.append(
             {
-                "period": period,
-                "date": period,
-                "actual_phase": actual_phase,
-                "predicted_phase": pred_phase,
-                "lstm_oni": lstm_oni,
-                "persistence_oni": round(float(persistence_oni), 3),
+                "period": target,
+                "origin": origin,
+                "target": target,
+                "actual_oni": round(actual_oni, 3),
+                "actual_phase": phase(actual_oni),
+                "predicted_phase": (
+                    PHASE_NAMES.get(int(predicted_phase_raw), str(predicted_phase_raw))
+                    if pd.notna(predicted_phase_raw)
+                    else None
+                ),
+                "lstm_oni": round(float(row[f"lstm_oni_lead_{horizon}m"]), 3),
+                "persistence_oni": round(oni_by_period[origin], 3),
             }
         )
     return rows
 
 
+def latest_forecast(horizon: int, root: Path | str = ROOT) -> float | None:
+    """Run the saved LSTM on the final 12-month window.
+
+    The test split is already model-ready, so its tail is the correct input for
+    a forecast issued from the latest month in the dataset. For the 1/3/6-month
+    artifacts this reproduces the last row of the saved test predictions; for
+    9/12 months it avoids reusing a hindcast row whose target is not the latest
+    requested month.
+    """
+    import importlib
+    import joblib
+    import numpy as np
+    import torch
+
+    root_p = Path(root)
+    model_dir = root_p / "model" / f"enso_ensemble_{horizon}m"
+    checkpoint_p = model_dir / f"lstm_horizon_{horizon}m.pt"
+    features_p = root_p / "dataset" / "test_features.csv"
+    feature_scaler_p = model_dir / f"feature_scaler_horizon_{horizon}m.joblib"
+    target_scaler_p = model_dir / f"target_scaler_horizon_{horizon}m.joblib"
+    for path in (checkpoint_p, features_p, feature_scaler_p, target_scaler_p):
+        if not path.exists():
+            raise FileNotFoundError(path)
+
+    checkpoint = torch.load(checkpoint_p, map_location="cpu", weights_only=False)
+    feature_columns = list(checkpoint["feature_columns"])
+    window = int(checkpoint["window"])
+    frame = pd.read_csv(features_p)
+    missing = [column for column in feature_columns if column not in frame.columns]
+    if missing:
+        raise ValueError(f"test features are missing columns: {missing}")
+    if len(frame) < window:
+        raise ValueError(f"not enough rows in {features_p} for a {window}-month window")
+
+    feature_scaler = joblib.load(feature_scaler_p)
+    target_scaler = joblib.load(target_scaler_p)
+
+    sys.path.insert(0, str(root_p))
+    lstm_module = importlib.import_module("src.ml.2lstm")
+    model = lstm_module.CausalLSTM(
+        len(feature_columns),
+        int(checkpoint["hidden_size"]),
+        dropout=0.1,
+    )
+    model.load_state_dict(checkpoint["state_dict"])
+    model.eval()
+
+    latest = frame[feature_columns].tail(window)
+    scaled = feature_scaler.transform(latest).astype(np.float32)
+    with torch.no_grad():
+        prediction = model(torch.from_numpy(scaled).unsqueeze(0)).numpy().reshape(-1, 1)
+    return round(float(target_scaler.inverse_transform(prediction)[0, 0]), 6)
+
+
 def generate_data(horizons: list[int], root: Path = ROOT) -> dict[str, Any]:
     history = load_history(root)
     manifest = load_manifest(root)
+    oni_by_period = {point["date"]: point["oni"] for point in history}
 
     latest = history[-1]
     previous = history[-2]
@@ -247,9 +292,9 @@ def generate_data(horizons: list[int], root: Path = ROOT) -> dict[str, Any]:
     ]
 
     counts = {
-        "elNino": sum(1 for point in history if point["oni"] > 0.5),
-        "netral": sum(1 for point in history if -0.5 <= point["oni"] <= 0.5),
-        "laNina": sum(1 for point in history if point["oni"] < -0.5),
+        "elNino": sum(1 for point in history if point["oni"] >= 0.5),
+        "netral": sum(1 for point in history if -0.5 < point["oni"] < 0.5),
+        "laNina": sum(1 for point in history if point["oni"] <= -0.5),
     }
     warmest = max(history, key=lambda point: point["oni"])
     coldest = min(history, key=lambda point: point["oni"])
@@ -264,20 +309,37 @@ def generate_data(horizons: list[int], root: Path = ROOT) -> dict[str, Any]:
         metrics[str(horizon)] = m
 
         predictions = pd.read_csv(
-            root / "model" / f"enso_ensemble_{horizon}m" / f"test_predictions_horizon_{horizon}m.csv"
+            root / "model" / f"enso_ensemble_{horizon}m" / f"test_predictions_horizon_{horizon}m.csv",
+            parse_dates=["time"],
         )
         actual = predictions[f"actual_oni_lead_{horizon}m"].to_numpy()
         forecast = predictions[f"lstm_oni_lead_{horizon}m"].to_numpy()
+
+        # Persistence forecast for lead h is the ONI anomaly at the forecast
+        # origin. The old implementation compared consecutive target values,
+        # which is only correct for h=1.
+        origins = predictions["time"].dt.strftime("%Y-%m").tolist()
+        missing_origins = [origin for origin in origins if origin not in oni_by_period]
+        if missing_origins:
+            raise ValueError(
+                f"cannot compute persistence for {horizon}m; missing origin ONI: {missing_origins}"
+            )
+        persistence_errors = [
+            abs(float(observed) - oni_by_period[origin])
+            for observed, origin in zip(actual, origins)
+        ]
         derived[str(horizon)] = {
             "kmrvMae": round(float(abs(actual - forecast).mean()), 3),
-            "persistenceMae": round(float(abs(actual[1:] - actual[:-1]).mean()), 3)
-            if len(actual) > 1
-            else 0.108 if horizon == 1 else 0.098 if horizon == 3 else 0.100,
+            "persistenceMae": round(sum(persistence_errors) / len(persistence_errors), 3)
+            if persistence_errors
+            else None,
             "samples": int(len(actual)),
         }
         test_predictions[str(horizon)] = [
             {
-                "date": str(row["time"])[:10],
+                "date": row["time"].strftime("%Y-%m-%d"),
+                "origin_date": row["time"].strftime("%Y-%m-%d"),
+                "target_date": (row["time"] + pd.DateOffset(months=horizon)).strftime("%Y-%m-%d"),
                 "actual_oni": round(float(row[f"actual_oni_lead_{horizon}m"]), 3),
                 "lstm_oni": round(float(row[f"lstm_oni_lead_{horizon}m"]), 3),
                 "actual_phase": int(row[f"actual_phase_lead_{horizon}m"]),
@@ -291,9 +353,9 @@ def generate_data(horizons: list[int], root: Path = ROOT) -> dict[str, Any]:
     annual_phases = []
     for y in years:
         y_rows = [h for h in history if h["date"].startswith(str(y))]
-        netral = sum(1 for h in y_rows if -0.5 <= h["oni"] <= 0.5)
-        el_nino = sum(1 for h in y_rows if h["oni"] > 0.5)
-        la_nina = sum(1 for h in y_rows if h["oni"] < -0.5)
+        netral = sum(1 for h in y_rows if -0.5 < h["oni"] < 0.5)
+        el_nino = sum(1 for h in y_rows if h["oni"] >= 0.5)
+        la_nina = sum(1 for h in y_rows if h["oni"] <= -0.5)
         annual_phases.append({
             "year": y,
             "netral": netral,
@@ -348,11 +410,20 @@ def generate_data(horizons: list[int], root: Path = ROOT) -> dict[str, Any]:
             })
 
     latest_dt = pd.to_datetime(latest["date"] + "-01")
-    pred_h1 = round(float(test_predictions["1"][-1]["lstm_oni"]), 3) if "1" in test_predictions and len(test_predictions["1"]) > 0 else None
-    pred_h3 = round(float(test_predictions["3"][-1]["lstm_oni"]), 3) if "3" in test_predictions and len(test_predictions["3"]) > 0 else None
-    pred_h6 = round(float(test_predictions["6"][-1]["lstm_oni"]), 3) if "6" in test_predictions and len(test_predictions["6"]) > 0 else None
-    pred_h9 = round(float(test_predictions["9"][-1]["lstm_oni"]), 3) if "9" in test_predictions and len(test_predictions["9"]) > 0 else None
-    pred_h12 = round(float(test_predictions["12"][-1]["lstm_oni"]), 3) if "12" in test_predictions and len(test_predictions["12"]) > 0 else None
+
+    def forecast_from_latest(horizon: int) -> float | None:
+        try:
+            value = latest_forecast(horizon, root)
+        except Exception as exc:  # noqa: BLE001 - keep the exporter usable with partial artifacts
+            sys.stderr.write(f"warning: latest {horizon}m forecast unavailable ({exc})\n")
+            return None
+        return round(value, 3) if value is not None else None
+
+    pred_h1 = forecast_from_latest(1)
+    pred_h3 = forecast_from_latest(3)
+    pred_h6 = forecast_from_latest(6)
+    pred_h9 = forecast_from_latest(9)
+    pred_h12 = forecast_from_latest(12)
 
     forecast_targets: dict[int, list[dict[str, Any]]] = {}
     for h in horizons:
@@ -431,7 +502,7 @@ def generate_data(horizons: list[int], root: Path = ROOT) -> dict[str, Any]:
         elif h == 3:
             verdict = "Trivial majority class"
             tone = "warn"
-            matrix_note = f"Akurasi {test_acc}% semu — model memprediksi mayoritas sampel uji sebagai Netral."
+            matrix_note = f"Akurasi {test_acc}% semu — model memprediksi seluruh sampel uji sebagai Netral."
         elif h == 6:
             verdict = "Gagal"
             tone = "bad"
@@ -494,7 +565,7 @@ def generate_data(horizons: list[int], root: Path = ROOT) -> dict[str, Any]:
         "soi": latest["soi"],
         "dmi": latest["dmi"],
         "phase": phase(latest["oni"]),
-        "phaseRule": "oni_anom in [-0.5, +0.5]",
+        "phaseRule": "El Nino >= +0.5; La Nina <= -0.5; Netral (-0.5, +0.5)",
     }
 
     data = {
@@ -503,9 +574,18 @@ def generate_data(horizons: list[int], root: Path = ROOT) -> dict[str, Any]:
             "datasetEnd": latest["date"],
             "rows": len(history),
             "source": "dataset/features_master_unscaled.csv",
+            "actualsSource": "dataset/data_oni/oni.csv (NOAA CPC ONI; season centered on middle month)",
+            "modelSource": "model/enso_ensemble_*m/lstm_horizon_*m.pt",
             "bestValidationHorizon": manifest.get("best_validation_horizon_months"),
-            "phaseRule": "El Nino > +0,5 C; La Nina < -0,5 C; Netral [-0,5, +0,5]",
-            "climatology": "Anomali SST = SST - rata-rata bulan yang sama (2016-2025)",
+            "phaseRule": "El Nino >= +0,5 C; La Nina <= -0,5 C; Netral (-0,5, +0,5)",
+            "climatology": (
+                "Anomali SST = SST - rata-rata bulan yang sama "
+                f"({int(history[0]['date'][:4])}-{int(latest['date'][:4]) - 1})"
+            ),
+            "forecastOrigin": latest["date"],
+            "forecastNativeHorizons": sorted(horizons),
+            "forecastInterpolation": "Bulan di antara horizon native diinterpolasi linear",
+            "persistenceBaseline": "ONI pada bulan forecast origin",
         },
         "latestSnapshot": latest_snapshot,
         "latest": {
@@ -539,7 +619,10 @@ def generate_data(horizons: list[int], root: Path = ROOT) -> dict[str, Any]:
 
 
 def write_js_module(data: dict[str, Any], out_path: Path) -> None:
-    text = "// Generated from dataset/features_master_unscaled.csv and model/ artifacts. Do not hand-edit.\n"
+    text = (
+        "// Generated from dataset/features_master_unscaled.csv, "
+        "dataset/data_oni/oni.csv, and model/ artifacts. Do not hand-edit.\n"
+    )
     text += "export const realData = " + json.dumps(data, indent=2) + ";\n\n"
     text += "export const latestSnapshot = realData.latestSnapshot;\n"
     text += "export const domainAnomalies = realData.domainAnomalies;\n"

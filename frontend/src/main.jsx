@@ -32,6 +32,19 @@ const signed = (value, digits = 2) => {
   return `${value >= 0 ? '+' : '−'}${fmt(Math.abs(value), digits)}`;
 };
 
+const phaseLabel = (value) => {
+  if (value === null || value === undefined || isNaN(value)) return '—';
+  if (value >= 0.5) return 'El Niño';
+  if (value <= -0.5) return 'La Niña';
+  return 'Netral';
+};
+
+const monthLabel = (label) => {
+  if (!label) return '—';
+  const [month, year] = label.split('/');
+  return `${INDO_MONTHS_MAP[month] || month} 20${year}`;
+};
+
 function Sidebar({ active, setActive }) {
   const items = [
     {
@@ -983,16 +996,32 @@ function ForecastPage() {
   const width = 940;
   const height = 280;
   const padLeft = 56;
-  const padRight = 24;
+  const padRight = 138;
   const padTop = 52;
   const padBottom = 28;
-  const min = -1.2;
-  const max = 0.6;
+
+  // The vertical scale includes verified observations that arrived after the
+  // forecast origin, so a large gap is not clipped.
+  const plottedValues = series
+    .flatMap((d) => [d.actual, d.prediction])
+    .filter((v) => v !== null && v !== undefined && !isNaN(v));
+  const observedMax = Math.max(0, ...plottedValues);
+  const observedMin = Math.min(0, ...plottedValues);
+  const max = Math.max(0.6, Math.ceil((observedMax + 0.08) * 10) / 10);
+  const min = Math.min(-1.2, Math.floor((observedMin - 0.08) * 10) / 10);
 
   const x = (i) => padLeft + i * ((width - padLeft - padRight) / Math.max((series?.length || 1) - 1, 1));
   const y = (v) => padTop + ((max - v) / (max - min)) * (height - padTop - padBottom);
 
-  const splitIdx = 3;
+  // The exporter puts recent history first and marks forecast targets with
+  // isPrediction, so the last non-prediction point is the forecast origin.
+  const firstPredictionIdx = hasSeries ? series.findIndex((d) => d.isPrediction) : -1;
+  const splitIdx =
+    firstPredictionIdx > 0
+      ? firstPredictionIdx - 1
+      : hasSeries
+      ? Math.max(0, series.length - 1)
+      : 0;
   const splitX = x(splitIdx);
 
   const splitItem = hasSeries ? series[splitIdx] : null;
@@ -1001,19 +1030,67 @@ function ForecastPage() {
   const splitYear = `20${splitDateParts[1] || '26'}`;
   const splitLabel = `${splitMonthName} ${splitYear}`;
 
-  // Actual observation: strictly up to latest observation (splitIdx)
-  const actualSeries = hasSeries ? series.slice(0, splitIdx + 1) : [];
+  // Actual observations: history plus months after the forecast origin that
+  // already have a verified NOAA ONI value.
+  const lastActualIdx = hasSeries
+    ? series.reduce(
+        (last, d, i) => (d.actual !== null && d.actual !== undefined ? i : last),
+        -1
+      )
+    : -1;
+  const actualSeries = hasSeries ? series.slice(0, lastActualIdx + 1) : [];
   const actualPoints = actualSeries
     .map((d, i) => `${x(i)},${y(d.actual)}`)
     .join(' ');
 
-  // Projection: connects from latest observation (splitIdx) into future horizon
+  // Projection: connects from the forecast origin into the future horizon.
   const predSeries = hasSeries ? series.slice(splitIdx) : [];
   const predictedPoints = predSeries
     .map((d, i) => `${x(splitIdx + i)},${y(d.prediction ?? d.actual)}`)
     .join(' ');
 
-  const yTicks = [0.5, 0.0, -0.5, -1.0];
+  // Months after the forecast origin that can be validated against NOAA.
+  const validationRows = hasSeries
+    ? series
+        .map((d, i) => ({ ...d, index: i }))
+        .filter(
+          (d) =>
+            d.index > splitIdx &&
+            d.actual !== null &&
+            d.actual !== undefined &&
+            d.prediction !== null &&
+            d.prediction !== undefined
+        )
+        .map((d) => ({ ...d, gap: d.actual - d.prediction }))
+    : [];
+  const validationCount = validationRows.length;
+  const validationMae = validationCount
+    ? validationRows.reduce((sum, d) => sum + Math.abs(d.gap), 0) / validationCount
+    : null;
+  const validationRmse = validationCount
+    ? Math.sqrt(validationRows.reduce((sum, d) => sum + d.gap * d.gap, 0) / validationCount)
+    : null;
+  const validationMax = validationRows.reduce(
+    (worst, d) => (!worst || Math.abs(d.gap) > Math.abs(worst.gap) ? d : worst),
+    null
+  );
+  const phaseMatches = validationRows.filter(
+    (d) => phaseLabel(d.actual) === phaseLabel(d.prediction)
+  ).length;
+
+  const targetItem = hasSeries ? series[series.length - 1] : null;
+  const targetValidated =
+    targetItem &&
+    targetItem.actual !== null &&
+    targetItem.actual !== undefined &&
+    targetItem.prediction !== null &&
+    targetItem.prediction !== undefined;
+  const targetGap = targetValidated ? targetItem.actual - targetItem.prediction : null;
+
+  const yTicks = [];
+  for (let tick = Math.ceil(min / 0.5) * 0.5; tick <= max + 1e-9; tick += 0.5) {
+    yTicks.push(Number(tick.toFixed(1)));
+  }
 
   const HORIZONS_META = [
     {
@@ -1124,10 +1201,10 @@ function ForecastPage() {
       {/* Main Chart Card */}
       <div className="fig-card" style={{ marginBottom: '18px' }}>
         <h2 className="fig-card-title">
-          Lintasan Historis vs Proyeksi Model Causal LSTM (s.d. 2026)
+          Konteks Historis, Proyeksi, dan Validasi Observasi NOAA
         </h2>
         <p className="fig-card-subtitle">
-          Nilai Indeks ONI (°C) · Area berwarna menandakan ambang batas fase ENSO standar NOAA CPC
+          Nilai Indeks ONI (°C) · Garis hitam setelah {splitLabel} adalah observasi terverifikasi; area merah menunjukkan gap terhadap proyeksi · Titik native model 1/3/6/9/12 bulan, bulan lain diinterpolasi linear · Ambang fase ENSO standar NOAA CPC
         </p>
 
         <div style={{ position: 'relative' }}>
@@ -1205,7 +1282,7 @@ function ForecastPage() {
 
             {/* Horizontal Grid lines and Left Y-Axis labels */}
             {yTicks.map((val) => {
-              const isZero = val === 0;
+              const isZero = Math.abs(val) < 1e-9;
               const isPos = val > 0;
               return (
                 <g key={val}>
@@ -1233,7 +1310,15 @@ function ForecastPage() {
               );
             })}
 
-            {/* Threshold lines with right labels */}
+            {/* Threshold labels live in a right-side rail so they never cover data */}
+            <line
+              x1={width - padRight}
+              x2={width - padRight}
+              y1={padTop}
+              y2={height - padBottom}
+              stroke="#e2e8f0"
+              strokeWidth="1"
+            />
             <line
               x1={padLeft}
               x2={width - padRight}
@@ -1244,26 +1329,26 @@ function ForecastPage() {
               strokeDasharray="4 3"
             />
             <text
-              x={width - padRight - 6}
-              y={y(0.5) - 6}
-              textAnchor="end"
+              x={width - padRight + 8}
+              y={y(0.5) + 3.5}
+              textAnchor="start"
               fill="#c2410c"
               fontSize="9"
               fontWeight="600"
               fontFamily="var(--font-mono)"
             >
-              +0,5 °C (Ambang Batas El Niño)
+              +0,5 °C · El Niño
             </text>
 
             <text
-              x={width - padRight - 6}
-              y={y(0) - 6}
-              textAnchor="end"
+              x={width - padRight + 8}
+              y={y(0) + 3.5}
+              textAnchor="start"
               fill="#64748b"
               fontSize="9"
               fontFamily="var(--font-mono)"
             >
-              0,0 °C (Garis Netral Sempurna)
+              0,0 °C · Netral
             </text>
 
             <line
@@ -1276,15 +1361,15 @@ function ForecastPage() {
               strokeDasharray="4 3"
             />
             <text
-              x={width - padRight - 6}
-              y={y(-0.5) + 12}
-              textAnchor="end"
+              x={width - padRight + 8}
+              y={y(-0.5) + 3.5}
+              textAnchor="start"
               fill="#15803d"
               fontSize="9"
               fontWeight="600"
               fontFamily="var(--font-mono)"
             >
-              −0,5 °C (Ambang Batas La Niña)
+              −0,5 °C · La Niña
             </text>
 
             {/* Split observation line & header badge (positioned safely above threshold lines) */}
@@ -1316,10 +1401,36 @@ function ForecastPage() {
               fontWeight="700"
               fontFamily="var(--font-sans)"
             >
-              ▼ Batas Observasi: {splitLabel}
+              ▼ Awal Proyeksi: {splitLabel}
             </text>
 
-            {/* Actual line (stops at latest observation) */}
+            {/* Verified gap between observations and the projection */}
+            {validationRows.slice(0, -1).map((d, index) => {
+              const next = validationRows[index + 1];
+              return (
+                <path
+                  key={`gap-band-${d.date}`}
+                  d={`M ${x(d.index)} ${y(d.actual)} L ${x(next.index)} ${y(next.actual)} L ${x(next.index)} ${y(next.prediction)} L ${x(d.index)} ${y(d.prediction)} Z`}
+                  fill="#ef4444"
+                  opacity="0.08"
+                />
+              );
+            })}
+            {validationRows.map((d) => (
+              <line
+                key={`gap-line-${d.date}`}
+                x1={x(d.index)}
+                x2={x(d.index)}
+                y1={y(d.actual)}
+                y2={y(d.prediction)}
+                stroke="#ef4444"
+                strokeWidth="1.2"
+                strokeDasharray="2 2"
+                opacity="0.55"
+              />
+            ))}
+
+            {/* Actual line (history + verified observations) */}
             <polyline
               points={actualPoints}
               fill="none"
@@ -1343,42 +1454,56 @@ function ForecastPage() {
             {/* Dots & hover targets */}
             {series.map((d, i) => {
               const posX = x(i);
-              const val = i <= splitIdx ? d.actual : d.prediction;
-              const posY = y(val);
-              const isPast = i < splitIdx;
+              const hasActual = d.actual !== null && d.actual !== undefined;
+              const hasPrediction =
+                d.prediction !== null && d.prediction !== undefined && i > splitIdx;
+              if (!hasActual && !hasPrediction) return null;
+
+              const actualY = hasActual ? y(d.actual) : null;
+              const predictionY = hasPrediction ? y(d.prediction) : null;
+              const hitY =
+                actualY !== null && predictionY !== null
+                  ? Math.min(actualY, predictionY)
+                  : actualY !== null
+                  ? actualY
+                  : predictionY;
               const isBorder = i === splitIdx;
-              const isFuture = i > splitIdx;
               const isHovered = hover && hover.index === i;
+
               return (
                 <g key={d.date}>
                   {/* Invisible enlarged hit target for effortless hovering */}
                   <circle
                     cx={posX}
-                    cy={posY}
-                    r={14}
+                    cy={hitY}
+                    r={16}
                     fill="transparent"
                     style={{ cursor: 'pointer' }}
-                    onMouseEnter={() =>
-                      setHover({
-                        index: i,
-                        x: posX,
-                        y: posY,
-                        date: d.date,
-                        val,
-                        isFuture
-                      })
-                    }
+                    onMouseEnter={() => setHover({ index: i })}
                     onMouseLeave={() => setHover(null)}
                   />
-                  <circle
-                    cx={posX}
-                    cy={posY}
-                    r={isHovered ? 6 : isBorder ? 5 : 4}
-                    fill={isPast ? '#111827' : isBorder ? '#111827' : '#84cc16'}
-                    stroke={isBorder ? '#84cc16' : '#ffffff'}
-                    strokeWidth={isBorder ? 2 : 1.5}
-                    style={{ pointerEvents: 'none' }}
-                  />
+                  {hasActual && (
+                    <circle
+                      cx={posX}
+                      cy={actualY}
+                      r={isHovered ? 6 : isBorder ? 5 : 4}
+                      fill="#111827"
+                      stroke={isBorder ? '#84cc16' : '#ffffff'}
+                      strokeWidth={isBorder ? 2 : 1.5}
+                      style={{ pointerEvents: 'none' }}
+                    />
+                  )}
+                  {hasPrediction && (
+                    <circle
+                      cx={posX}
+                      cy={predictionY}
+                      r={isHovered ? 6 : 4}
+                      fill="#84cc16"
+                      stroke="#ffffff"
+                      strokeWidth="1.5"
+                      style={{ pointerEvents: 'none' }}
+                    />
+                  )}
                 </g>
               );
             })}
@@ -1409,95 +1534,158 @@ function ForecastPage() {
             ))}
           </svg>
 
-          {/* Interactive Tooltip matching FigCraft Node 197 */}
-          {hover && (
-            <div
-              style={{
-                position: 'absolute',
-                left: `${Math.min(80, Math.max(20, (hover.x / width) * 100))}%`,
-                top: `${Math.max(8, (hover.y / height) * 100 - 14)}%`,
-                transform: 'translate(-50%, -100%)',
-                backgroundColor: '#1E3A2B',
-                color: '#ffffff',
-                borderRadius: '16px',
-                padding: '12px 16px',
-                boxShadow: '0 8px 20px rgba(30, 58, 43, 0.25)',
-                pointerEvents: 'none',
-                zIndex: 20,
-                minWidth: '190px',
-                whiteSpace: 'nowrap'
-              }}
-            >
-              <div
-                style={{
-                  fontSize: '10px',
-                  fontFamily: 'var(--font-sans)',
-                  color: '#C9D3C3',
-                  letterSpacing: '0.04em',
-                  textTransform: 'uppercase',
-                  marginBottom: '3px'
-                }}
-              >
-                {hover.isFuture
-                  ? `PROYEKSI: ${hover.date}`
-                  : `OBSERVASI: ${hover.date}`}
-              </div>
-              <div
-                style={{
-                  fontSize: '15px',
-                  fontWeight: 800,
-                  fontFamily: 'var(--font-sans)',
-                  color: '#ffffff',
-                  marginBottom: '3px'
-                }}
-              >
-                {hover.isFuture
-                  ? `ONI Prediksi: ${signed(hover.val)} °C`
-                  : `ONI Observasi: ${signed(hover.val)} °C`}
-              </div>
-              <div
-                style={{
-                  fontSize: '10px',
-                  color: '#D7E0D4',
-                  display: 'flex',
-                  alignItems: 'center',
-                  gap: '5px'
-                }}
-              >
-                <span
+          {/* Interactive tooltip: observation, projection, and verified gap */}
+          {hover &&
+            (() => {
+              const d = series[hover.index];
+              const isFuture = hover.index > splitIdx;
+              const hasActual = d.actual !== null && d.actual !== undefined;
+              const hasPrediction =
+                d.prediction !== null && d.prediction !== undefined && isFuture;
+              const gap = hasActual && hasPrediction ? d.actual - d.prediction : null;
+              const primaryValue = isFuture
+                ? hasActual
+                  ? d.actual
+                  : d.prediction
+                : d.actual;
+              const anchorY =
+                hasActual && hasPrediction
+                  ? Math.min(y(d.actual), y(d.prediction))
+                  : hasActual
+                  ? y(d.actual)
+                  : y(d.prediction);
+              const placeBelow = anchorY < 120;
+
+              return (
+                <div
                   style={{
-                    color:
-                      hover.val >= 0.5
-                        ? '#fb923c'
-                        : hover.val <= -0.5
-                        ? '#60a5fa'
-                        : '#C9F26B',
-                    fontWeight: 'bold',
-                    fontSize: '11px'
+                    position: 'absolute',
+                    left: `${Math.min(80, Math.max(20, (x(hover.index) / width) * 100))}%`,
+                    top: `${Math.max(4, (anchorY / height) * 100 + (placeBelow ? 4 : -4))}%`,
+                    transform: placeBelow ? 'translate(-50%, 0)' : 'translate(-50%, -100%)',
+                    backgroundColor: '#1E3A2B',
+                    color: '#ffffff',
+                    borderRadius: '16px',
+                    padding: '12px 16px',
+                    boxShadow: '0 8px 20px rgba(30, 58, 43, 0.25)',
+                    pointerEvents: 'none',
+                    zIndex: 20,
+                    minWidth: '210px',
+                    whiteSpace: 'nowrap'
                   }}
                 >
-                  ●
-                </span>
-                <span>
-                  Status:{' '}
-                  {hover.val >= 0.5
-                    ? 'El Niño'
-                    : hover.val <= -0.5
-                    ? 'La Niña'
-                    : hover.val < 0
-                    ? 'Netral Mendingin'
-                    : 'Netral Stabil'}
-                </span>
-              </div>
-            </div>
-          )}
+                  <div
+                    style={{
+                      fontSize: '10px',
+                      fontFamily: 'var(--font-sans)',
+                      color: '#C9D3C3',
+                      letterSpacing: '0.04em',
+                      textTransform: 'uppercase',
+                      marginBottom: '3px'
+                    }}
+                  >
+                    {isFuture
+                      ? hasActual
+                        ? `VALIDASI: ${d.date}`
+                        : `PROYEKSI: ${d.date}`
+                      : `OBSERVASI: ${d.date}`}
+                  </div>
+
+                  {isFuture && hasActual && hasPrediction ? (
+                    <>
+                      <div
+                        style={{
+                          fontSize: '15px',
+                          fontWeight: 800,
+                          fontFamily: 'var(--font-sans)',
+                          color: '#ffffff',
+                          marginBottom: '2px'
+                        }}
+                      >
+                        ONI Observasi: {signed(d.actual)} °C
+                      </div>
+                      <div
+                        style={{
+                          fontSize: '12px',
+                          fontWeight: 600,
+                          fontFamily: 'var(--font-sans)',
+                          color: '#D7E0D4'
+                        }}
+                      >
+                        ONI Prediksi: {signed(d.prediction)} °C
+                      </div>
+                      <div
+                        style={{
+                          fontSize: '11px',
+                          fontWeight: 700,
+                          color: gap > 0 ? '#FCA5A5' : gap < 0 ? '#93C5FD' : '#C9F26B',
+                          marginTop: '5px'
+                        }}
+                      >
+                        Gap: {signed(gap)} °C{' '}
+                        {gap > 0
+                          ? '(model terlalu dingin)'
+                          : gap < 0
+                          ? '(model terlalu hangat)'
+                          : '(tepat)'}
+                      </div>
+                    </>
+                  ) : (
+                    <div
+                      style={{
+                        fontSize: '15px',
+                        fontWeight: 800,
+                        fontFamily: 'var(--font-sans)',
+                        color: '#ffffff',
+                        marginBottom: '3px'
+                      }}
+                    >
+                      {isFuture ? 'ONI Prediksi' : 'ONI Observasi'}: {signed(primaryValue)} °C
+                    </div>
+                  )}
+
+                  <div
+                    style={{
+                      fontSize: '10px',
+                      color: '#D7E0D4',
+                      display: 'flex',
+                      alignItems: 'center',
+                      gap: '5px',
+                      marginTop: '4px'
+                    }}
+                  >
+                    <span
+                      style={{
+                        color:
+                          primaryValue >= 0.5
+                            ? '#fb923c'
+                            : primaryValue <= -0.5
+                            ? '#60a5fa'
+                            : '#C9F26B',
+                        fontWeight: 'bold',
+                        fontSize: '11px'
+                      }}
+                    >
+                      ●
+                    </span>
+                    <span>Status: {phaseLabel(primaryValue)}</span>
+                  </div>
+                  {isFuture && hasActual && hasPrediction && (
+                    <div style={{ fontSize: '10px', color: '#D7E0D4', marginTop: '2px' }}>
+                      Fase prediksi: {phaseLabel(d.prediction)}
+                    </div>
+                  )}
+                </div>
+              );
+            })()}
         </div>
 
         {/* Legend */}
         <div
           style={{
             display: 'flex',
-            gap: '18px',
+            flexWrap: 'wrap',
+            gap: '10px 18px',
             marginTop: '14px',
             fontSize: '10.5px',
             color: '#64748b'
@@ -1514,7 +1702,7 @@ function ForecastPage() {
                 verticalAlign: 'middle'
               }}
             ></span>
-            Data Observasi Historis (NOAA OISST)
+            Observasi ONI NOAA (historis + terverifikasi)
           </span>
           <span>
             <span
@@ -1527,10 +1715,210 @@ function ForecastPage() {
                 verticalAlign: 'middle'
               }}
             ></span>
-            Proyeksi Causal LSTM (1, 3, 6, 9, 12 Bln)
+            Proyeksi Causal LSTM (origin Maret 2026)
           </span>
+          {validationCount > 0 && (
+            <span>
+              <span
+                style={{
+                  display: 'inline-block',
+                  width: '18px',
+                  height: '0',
+                  borderTop: '2px dashed #ef4444',
+                  opacity: '0.7',
+                  marginRight: '6px',
+                  verticalAlign: 'middle'
+                }}
+              ></span>
+              Gap observasi − prediksi (area merah)
+            </span>
+          )}
+        </div>
+
+        <div
+          style={{
+            marginTop: '10px',
+            paddingTop: '8px',
+            borderTop: '1px solid #f1f5f9',
+            fontSize: '10px',
+            lineHeight: 1.6,
+            color: '#94a3b8'
+          }}
+        >
+          Sumber: histori <span style={{ fontFamily: 'var(--font-mono)' }}>{meta?.datasetStart || '2016-01'}</span>–
+          <span style={{ fontFamily: 'var(--font-mono)' }}>{meta?.datasetEnd || '2026-03'}</span> dari{' '}
+          <span style={{ fontFamily: 'var(--font-mono)' }}>dataset/features_master_unscaled.csv</span>; observasi
+          pasca-origin dari <span style={{ fontFamily: 'var(--font-mono)' }}>dataset/data_oni/oni.csv</span>{' '}
+          (NOAA CPC); prediksi dari checkpoint{' '}
+          <span style={{ fontFamily: 'var(--font-mono)' }}>model/enso_ensemble_*m</span>. Tidak ada data dummy
+          atau panggilan jaringan untuk data.
         </div>
       </div>
+
+      {/* Out-of-sample validation: observations that arrived after the forecast origin */}
+      {validationCount > 0 && (
+        <div className="fig-card" style={{ marginBottom: '18px' }}>
+          <div className="validation-header">
+            <div>
+              <h2 className="fig-card-title">Validasi Out-of-Sample: Proyeksi vs Observasi NOAA</h2>
+              <p className="fig-card-subtitle" style={{ marginBottom: 0 }}>
+                Forecast origin Maret 2026 · observasi sesudahnya tidak dipakai saat prediksi · gap = observasi − prediksi · fase dihitung dari ambang ONI NOAA
+              </p>
+            </div>
+            <span className="validation-pill">{validationCount} bulan tervalidasi</span>
+          </div>
+
+          <div className={`validation-target ${targetValidated ? 'is-validated' : 'is-pending'}`}>
+            <div className="validation-target-head">
+              <span className="validation-target-kicker">TARGET HORIZON {horizon} BULAN</span>
+              <span className="validation-target-date">{monthLabel(targetItem?.date)}</span>
+              <span className={`validation-status ${targetValidated ? 'ok' : 'pending'}`}>
+                {targetValidated ? 'Tervalidasi' : 'Belum teramati'}
+              </span>
+            </div>
+            <div className="validation-target-values">
+              <div>
+                <span className="validation-target-label">Prediksi model</span>
+                <strong className="validation-target-value">
+                  {targetItem ? `${signed(targetItem.prediction)} °C` : '—'}
+                </strong>
+              </div>
+              <div>
+                <span className="validation-target-label">Observasi NOAA</span>
+                <strong className="validation-target-value">
+                  {targetValidated ? `${signed(targetItem.actual)} °C` : '—'}
+                </strong>
+              </div>
+              <div>
+                <span className="validation-target-label">Gap</span>
+                <strong className={`validation-target-value ${targetValidated ? 'is-gap' : ''}`}>
+                  {targetValidated ? `${signed(targetGap)} °C` : 'Belum tersedia'}
+                </strong>
+              </div>
+            </div>
+          </div>
+
+          <div className="validation-metric-grid">
+            <div className="validation-metric-box">
+              <span className="validation-metric-label">MAE lintasan</span>
+              <span className="validation-metric-value">
+                {validationMae != null ? `${fmt(validationMae, 2)} °C` : '—'}
+              </span>
+              <span className="validation-metric-sub">Semua bulan tervalidasi</span>
+            </div>
+            <div className="validation-metric-box">
+              <span className="validation-metric-label">RMSE lintasan</span>
+              <span className="validation-metric-value">
+                {validationRmse != null ? `${fmt(validationRmse, 2)} °C` : '—'}
+              </span>
+              <span className="validation-metric-sub">Penalti error besar</span>
+            </div>
+            <div className="validation-metric-box">
+              <span className="validation-metric-label">Gap terbesar</span>
+              <span className="validation-metric-value">
+                {validationMax ? `${signed(validationMax.gap)} °C` : '—'}
+              </span>
+              <span className="validation-metric-sub">
+                {validationMax ? monthLabel(validationMax.date) : '—'}
+              </span>
+            </div>
+            <div className="validation-metric-box">
+              <span className="validation-metric-label">Fase ONI cocok</span>
+              <span className="validation-metric-value">{phaseMatches}/{validationCount}</span>
+              <span className="validation-metric-sub">Ambang NOAA</span>
+            </div>
+          </div>
+
+          <div className="grid-2col validation-body">
+            <div className="cl-table-wrap">
+              <table className="cl-table">
+                <thead>
+                  <tr>
+                    <th>BULAN</th>
+                    <th>PREDIKSI</th>
+                    <th>OBSERVASI</th>
+                    <th>GAP</th>
+                    <th>FASE</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {validationRows.map((d) => {
+                    const absGap = Math.abs(d.gap);
+                    const isTarget = targetItem && d.date === targetItem.date;
+                    const phaseMatch = phaseLabel(d.actual) === phaseLabel(d.prediction);
+                    return (
+                      <tr key={d.date} className={isTarget ? 'validation-row-target' : ''}>
+                        <td style={{ fontFamily: 'var(--font-mono)', fontWeight: 600 }}>
+                          {monthLabel(d.date)}
+                          {isTarget && <span className="validation-target-tag">target</span>}
+                        </td>
+                        <td style={{ fontFamily: 'var(--font-mono)' }}>{signed(d.prediction)}</td>
+                        <td style={{ fontFamily: 'var(--font-mono)' }}>{signed(d.actual)}</td>
+                        <td
+                          style={{
+                            fontFamily: 'var(--font-mono)',
+                            fontWeight: 700,
+                            color:
+                              absGap >= 1 ? '#b91c1c' : absGap >= 0.5 ? '#c2410c' : '#15803d'
+                          }}
+                        >
+                          {signed(d.gap)}
+                        </td>
+                        <td>
+                          <span
+                            className={`cl-badge ${phaseMatch ? 'cl-badge-correct' : 'cl-badge-wrong'}`}
+                          >
+                            {phaseMatch ? 'Cocok' : 'Meleset'}
+                          </span>
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+
+            <div className="validation-conclusion">
+              <div className="validation-conclusion-title">Apa yang ditunjukkan gap ini?</div>
+              {validationCount === 1 ? (
+                <p>
+                  Pada {monthLabel(validationRows[0].date)}, model memprediksi{' '}
+                  {signed(validationRows[0].prediction)} °C sedangkan observasi NOAA{' '}
+                  {signed(validationRows[0].actual)} °C — gap {signed(validationRows[0].gap)} °C.
+                </p>
+              ) : (
+                <p>
+                  Pada {monthLabel(validationRows[0].date)}–
+                  {monthLabel(validationRows[validationCount - 1].date)}, model memprediksi{' '}
+                  {signed(validationRows[0].prediction)} s.d.{' '}
+                  {signed(validationRows[validationCount - 1].prediction)} °C, sedangkan observasi
+                  NOAA bergerak {signed(validationRows[0].actual)} s.d.{' '}
+                  {signed(validationRows[validationCount - 1].actual)} °C. Gap melebar ke{' '}
+                  {signed(validationMax.gap)} °C pada {monthLabel(validationMax.date)}; kategori
+                  fase cocok {phaseMatches}/{validationCount} bulan.
+                </p>
+              )}
+              <p className="validation-conclusion-note">
+                {targetValidated
+                  ? `Target horizon ${horizon} bulan (${monthLabel(targetItem.date)}) sudah teramati, jadi selisih ini adalah galat out-of-sample nyata — bukan estimasi atau interpolasi.`
+                  : `Target akhir horizon ${horizon} bulan (${monthLabel(targetItem?.date)}) belum teramati. Tabel hanya memvalidasi bulan yang sudah memiliki observasi NOAA.`}
+              </p>
+              <p className="validation-conclusion-note">
+                Kecocokan fase dihitung dari nilai ONI memakai ambang NOAA (≥ +0,5 °C / ≤ −0,5 °C),
+                bukan dari output classifier XGBoost. Bulan di antara horizon native model
+                diinterpolasi linear.
+              </p>
+              {horizon >= 9 && (
+                <p className="validation-conclusion-warn">
+                  Catatan: bulan April–September 2026 pada lintasan ini diprediksi oleh model horizon
+                  1/3/6 bulan; target native {horizon} bulan ({monthLabel(targetItem?.date)}) belum
+                  teramati. Proyeksi setelah September 2026 juga belum dapat divalidasi.
+                </p>
+              )}
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* Single Dynamic Horizon Detail Card */}
       {(() => {
@@ -1667,7 +2055,9 @@ function ClassificationPage() {
 
   const h1Preds = testPredictions?.['1'] || [];
   const testSamples = h1Preds.map((p) => {
-    const parts = (p.date || '').split('-');
+    // test_predictions.time is the forecast origin; the phase label belongs to
+    // the target month (origin + horizon).
+    const parts = (p.target_date || p.date || '').split('-');
     const mIdx = parts[1] ? parseInt(parts[1], 10) - 1 : 0;
     const yStr = parts[0] || '';
     const dateLabel = `${INDO_MONTHS_SHORT[mIdx] || ''} ${yStr}`;
@@ -1708,9 +2098,15 @@ function ClassificationPage() {
   const calcAccY = (acc) => 160 - (acc / 100) * 115;
   const calcAccH = (acc) => (acc / 100) * 115;
 
-  // Chart 2 Bar math (scale: 0-0.3 -> 0-115px)
-  const calcMaeY = (mae) => 160 - Math.min(125, (mae / 0.3) * 115);
-  const calcMaeH = (mae) => Math.min(125, (mae / 0.3) * 115);
+  // Chart 2 Bar math: scale to the largest MAE shown, with a 0.3 floor.
+  const maeScaleMax = Math.max(
+    0.3,
+    Math.ceil(
+      Math.max(h1MaeModel, h1MaeBase, h3MaeModel, h3MaeBase, h6MaeModel, h6MaeBase) * 10
+    ) / 10
+  );
+  const calcMaeY = (mae) => 160 - Math.min(125, (mae / maeScaleMax) * 115);
+  const calcMaeH = (mae) => Math.min(125, (mae / maeScaleMax) * 115);
 
   return (
     <div>
@@ -1727,7 +2123,7 @@ function ClassificationPage() {
         <div className="alert-honesty-text">
           <strong>Cara Membaca Hasil Klasifikasi</strong>
           <p>
-            Akurasi tinggi belum tentu berarti model pintar. Horizon 1 Bulan mencapai {h1TestAcc.toFixed(1).replace('.', ',')}% dan layak dipakai; Horizon 3 Bulan {h3TestAcc.toFixed(1).replace('.', ',')}% karena model dominan memprediksi Netral; Horizon 6 Bulan {h6TestAcc.toFixed(1).replace('.', ',')}% menurun tajam karena barrier musim semi ENSO. Model juga belum mengalahkan persistence pada MAE.
+            Akurasi tinggi belum tentu berarti model pintar. Horizon 1 Bulan mencapai {h1TestAcc.toFixed(1).replace('.', ',')}% dan layak dipakai; Horizon 3 Bulan {h3TestAcc.toFixed(1).replace('.', ',')}% karena model memprediksi seluruh sampel uji sebagai Netral; Horizon 6 Bulan {h6TestAcc.toFixed(1).replace('.', ',')}% masih lemah. Pada MAE, persistence lebih presisi di horizon 1 bulan ({h1MaeBase.toFixed(3).replace('.', ',')} vs {h1MaeModel.toFixed(3).replace('.', ',')} °C); model hanya unggul MAE di horizon 3 dan 6 bulan, tetapi akurasi fasenya tetap belum layak operasional.
           </p>
         </div>
       </div>
