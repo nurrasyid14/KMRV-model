@@ -2,6 +2,8 @@
 
 History comes from dataset/features_master_unscaled.csv (physical units).
 Post-origin observations come from dataset/data_oni/oni.csv (NOAA CPC ONI).
+Projections start from --origin (default: 2026-01, so Feb/Mar NOAA ONI
+validate the projection out-of-sample).
 Model metrics and test predictions come from model/ artifacts.
 Writes frontend/src/data/realData.js. No mock values.
 """
@@ -18,6 +20,7 @@ import pandas as pd
 
 ROOT = Path(__file__).resolve().parents[1]
 DEFAULT_OUT = ROOT / "frontend" / "src" / "data" / "realData.js"
+DEFAULT_FORECAST_ORIGIN = "2026-01"
 
 REGION_KEYS = {
     "nino34": "sst_nino34",
@@ -210,14 +213,17 @@ def load_predictions(horizon: int, root: Path | str = ROOT) -> list[dict[str, An
     return rows
 
 
-def latest_forecast(horizon: int, root: Path | str = ROOT) -> float | None:
-    """Run the saved LSTM on the final 12-month window.
+def latest_forecast(
+    horizon: int,
+    root: Path | str = ROOT,
+    origin: str | None = None,
+) -> float | None:
+    """Run the saved LSTM on the 12-month window ending at ``origin``.
 
-    The test split is already model-ready, so its tail is the correct input for
-    a forecast issued from the latest month in the dataset. For the 1/3/6-month
-    artifacts this reproduces the last row of the saved test predictions; for
-    9/12 months it avoids reusing a hindcast row whose target is not the latest
-    requested month.
+    The feature splits are already model-ready. When ``origin`` is omitted the
+    window ends at the latest dataset month; when supplied it must match an
+    available feature row (YYYY-MM or YYYY-MM-DD). For the 1/3/6-month
+    artifacts this reproduces the saved test prediction at the same origin.
     """
     import importlib
     import joblib
@@ -227,22 +233,41 @@ def latest_forecast(horizon: int, root: Path | str = ROOT) -> float | None:
     root_p = Path(root)
     model_dir = root_p / "model" / f"enso_ensemble_{horizon}m"
     checkpoint_p = model_dir / f"lstm_horizon_{horizon}m.pt"
-    features_p = root_p / "dataset" / "test_features.csv"
     feature_scaler_p = model_dir / f"feature_scaler_horizon_{horizon}m.joblib"
     target_scaler_p = model_dir / f"target_scaler_horizon_{horizon}m.joblib"
-    for path in (checkpoint_p, features_p, feature_scaler_p, target_scaler_p):
+    for path in (checkpoint_p, feature_scaler_p, target_scaler_p):
         if not path.exists():
             raise FileNotFoundError(path)
+
+    feature_paths = [
+        root_p / "dataset" / name
+        for name in ("train_features.csv", "val_features.csv", "test_features.csv")
+    ]
+    existing_paths = [path for path in feature_paths if path.exists()]
+    if not existing_paths:
+        raise FileNotFoundError(feature_paths[0])
 
     checkpoint = torch.load(checkpoint_p, map_location="cpu", weights_only=False)
     feature_columns = list(checkpoint["feature_columns"])
     window = int(checkpoint["window"])
-    frame = pd.read_csv(features_p)
+
+    frames = [pd.read_csv(path) for path in existing_paths]
+    frame = pd.concat(frames, ignore_index=True)
+    frame["time"] = pd.to_datetime(frame["time"])
+    frame = frame.sort_values("time").drop_duplicates("time", keep="last")
+    if origin is not None:
+        origin_dt = pd.Timestamp(origin)
+        frame = frame[frame["time"] <= origin_dt].reset_index(drop=True)
+        if frame.empty or frame["time"].iloc[-1].normalize() != origin_dt.normalize():
+            raise ValueError(
+                f"forecast origin {origin_dt:%Y-%m} is not available in the feature data"
+            )
+    if len(frame) < window:
+        raise ValueError(f"not enough feature rows for a {window}-month window")
+
     missing = [column for column in feature_columns if column not in frame.columns]
     if missing:
-        raise ValueError(f"test features are missing columns: {missing}")
-    if len(frame) < window:
-        raise ValueError(f"not enough rows in {features_p} for a {window}-month window")
+        raise ValueError(f"feature data are missing columns: {missing}")
 
     feature_scaler = joblib.load(feature_scaler_p)
     target_scaler = joblib.load(target_scaler_p)
@@ -264,13 +289,30 @@ def latest_forecast(horizon: int, root: Path | str = ROOT) -> float | None:
     return round(float(target_scaler.inverse_transform(prediction)[0, 0]), 6)
 
 
-def generate_data(horizons: list[int], root: Path = ROOT) -> dict[str, Any]:
+def generate_data(
+    horizons: list[int],
+    root: Path = ROOT,
+    forecast_origin: str | None = DEFAULT_FORECAST_ORIGIN,
+) -> dict[str, Any]:
     history = load_history(root)
     manifest = load_manifest(root)
     oni_by_period = {point["date"]: point["oni"] for point in history}
 
     latest = history[-1]
     previous = history[-2]
+    if forecast_origin is None or forecast_origin == "latest":
+        origin_point = latest
+    else:
+        origin_label = pd.Timestamp(forecast_origin).strftime("%Y-%m")
+        matches = [point for point in history if point["date"] == origin_label]
+        if not matches:
+            raise ValueError(
+                f"forecast origin {origin_label} is outside the feature history "
+                f"({history[0]['date']} to {latest['date']})"
+            )
+        origin_point = matches[0]
+    origin_dt = pd.Timestamp(origin_point["date"] + "-01")
+    context_history = [point for point in history if point["date"] <= origin_point["date"]]
 
     regions = [
         {"id": "nino34", "name": "Pasifik Niño 3.4", "key": "nino34"},
@@ -396,28 +438,28 @@ def generate_data(horizons: list[int], root: Path = ROOT) -> dict[str, Any]:
                     except (ValueError, TypeError):
                         pass
 
-    # Recent context (last 4 months) for forecast projections
+    # Recent context (last 4 months before the forecast origin) for projections
     recent_context = []
-    if len(history) >= 4:
-        for idx, h in enumerate(history[-4:]):
-            parts = h["date"].split("-")
-            label = f"{parts[1]}/{parts[0][2:]}"
-            recent_context.append({
-                "date": label,
-                "actual": h["oni"],
-                "prediction": h["oni"] if idx == 3 else None,
-                "isPrediction": False,
-            })
+    context_tail = context_history[-4:]
+    for idx, h in enumerate(context_tail):
+        parts = h["date"].split("-")
+        label = f"{parts[1]}/{parts[0][2:]}"
+        recent_context.append({
+            "date": label,
+            "actual": h["oni"],
+            "prediction": h["oni"] if idx == len(context_tail) - 1 else None,
+            "isPrediction": False,
+        })
 
-    latest_dt = pd.to_datetime(latest["date"] + "-01")
+    latest_dt = origin_dt
 
     def forecast_from_latest(horizon: int) -> float | None:
         try:
-            value = latest_forecast(horizon, root)
+            value = latest_forecast(horizon, root, origin=origin_point["date"])
         except Exception as exc:  # noqa: BLE001 - keep the exporter usable with partial artifacts
             sys.stderr.write(f"warning: latest {horizon}m forecast unavailable ({exc})\n")
             return None
-        return round(value, 3) if value is not None else None
+        return float(value) if value is not None else None
 
     pred_h1 = forecast_from_latest(1)
     pred_h3 = forecast_from_latest(3)
@@ -447,34 +489,40 @@ def generate_data(horizons: list[int], root: Path = ROOT) -> dict[str, Any]:
                 val = pred_h12
             elif i == 2:
                 if pred_h1 is not None and pred_h3 is not None:
-                    val = round((pred_h1 + pred_h3) / 2.0, 3)
+                    val = (pred_h1 + pred_h3) / 2.0
                 else:
                     val = pred_h3 if pred_h3 is not None else pred_h1
             elif i in (4, 5):
                 if pred_h3 is not None and pred_h6 is not None:
                     frac = (i - 3) / 3.0
-                    val = round(pred_h3 + frac * (pred_h6 - pred_h3), 3)
+                    val = pred_h3 + frac * (pred_h6 - pred_h3)
                 else:
                     val = pred_h6 if pred_h6 is not None else pred_h3
             elif i in (7, 8):
                 if pred_h6 is not None and pred_h9 is not None:
                     frac = (i - 6) / 3.0
-                    val = round(pred_h6 + frac * (pred_h9 - pred_h6), 3)
+                    val = pred_h6 + frac * (pred_h9 - pred_h6)
                 else:
                     val = pred_h9 if pred_h9 is not None else pred_h6
             elif i in (10, 11):
                 if pred_h9 is not None and pred_h12 is not None:
                     frac = (i - 9) / 3.0
-                    val = round(pred_h9 + frac * (pred_h12 - pred_h9), 3)
+                    val = pred_h9 + frac * (pred_h12 - pred_h9)
                 else:
                     val = pred_h12 if pred_h12 is not None else pred_h9
             else:
                 val = None
 
+            # Classify the phase from the value that is actually displayed, so
+            # the label can never contradict the shown number (-0.4999 -> -0.50
+            # is La Nina, not Netral).
+            shown_val = None if val is None else round(val, 3)
+
             targets_for_h.append({
                 "date": label,
                 "actual": actual_val,
-                "prediction": val,
+                "prediction": shown_val,
+                "phase": phase(shown_val) if shown_val is not None else None,
                 "isPrediction": True,
             })
         forecast_targets[h] = targets_for_h
@@ -582,7 +630,9 @@ def generate_data(horizons: list[int], root: Path = ROOT) -> dict[str, Any]:
                 "Anomali SST = SST - rata-rata bulan yang sama "
                 f"({int(history[0]['date'][:4])}-{int(latest['date'][:4]) - 1})"
             ),
-            "forecastOrigin": latest["date"],
+            "forecastOrigin": origin_point["date"],
+            "forecastOriginOni": origin_point["oni"],
+            "forecastOriginPhase": phase(origin_point["oni"]),
             "forecastNativeHorizons": sorted(horizons),
             "forecastInterpolation": "Bulan di antara horizon native diinterpolasi linear",
             "persistenceBaseline": "ONI pada bulan forecast origin",
@@ -658,14 +708,23 @@ def main() -> None:
         default=DEFAULT_OUT,
         help="Output JS file path",
     )
+    parser.add_argument(
+        "--origin",
+        default=DEFAULT_FORECAST_ORIGIN,
+        help=(
+            "Forecast origin YYYY-MM (default: 2026-01). Pass 'latest' to anchor "
+            "on the latest feature month."
+        ),
+    )
     args = parser.parse_args()
 
-    data = generate_data(args.horizons)
+    data = generate_data(args.horizons, forecast_origin=args.origin)
     write_js_module(data, args.out)
 
     history = data["history"]
     latest = data["latest"]
     print(f"wrote {args.out} ({len(history)} rows)")
+    print(f"forecast origin {data['meta']['forecastOrigin']}")
     print(
         f"latest {latest['date']} ONI {latest['oni']} phase {latest['phase']} "
         f"SST Nino34 {latest['sst']['nino34']} anomaly {latest['sstAnom']['nino34']}"

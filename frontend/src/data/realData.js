@@ -10,7 +10,9 @@ export const realData = {
     "bestValidationHorizon": 12,
     "phaseRule": "El Nino >= +0,5 C; La Nina <= -0,5 C; Netral (-0,5, +0,5)",
     "climatology": "Anomali SST = SST - rata-rata bulan yang sama (2016-2025)",
-    "forecastOrigin": "2026-03",
+    "forecastOrigin": "2026-01",
+    "forecastOriginOni": -0.39,
+    "forecastOriginPhase": "Netral",
     "forecastNativeHorizons": [
       1,
       3,
@@ -4672,6 +4674,18 @@ export const realData = {
   "forecastSeries": {
     "1": [
       {
+        "date": "10/25",
+        "actual": -0.57,
+        "prediction": null,
+        "isPrediction": false
+      },
+      {
+        "date": "11/25",
+        "actual": -0.61,
+        "prediction": null,
+        "isPrediction": false
+      },
+      {
         "date": "12/25",
         "actual": -0.6,
         "prediction": null,
@@ -4680,30 +4694,31 @@ export const realData = {
       {
         "date": "01/26",
         "actual": -0.39,
-        "prediction": null,
+        "prediction": -0.39,
         "isPrediction": false
       },
       {
         "date": "02/26",
         "actual": -0.21,
-        "prediction": null,
-        "isPrediction": false
-      },
-      {
-        "date": "03/26",
-        "actual": 0.11,
-        "prediction": 0.11,
-        "isPrediction": false
-      },
-      {
-        "date": "04/26",
-        "actual": 0.46,
-        "prediction": 0.067,
+        "prediction": -0.5,
+        "phase": "La Nina",
         "isPrediction": true
       }
     ],
     "3": [
       {
+        "date": "10/25",
+        "actual": -0.57,
+        "prediction": null,
+        "isPrediction": false
+      },
+      {
+        "date": "11/25",
+        "actual": -0.61,
+        "prediction": null,
+        "isPrediction": false
+      },
+      {
         "date": "12/25",
         "actual": -0.6,
         "prediction": null,
@@ -4712,42 +4727,45 @@ export const realData = {
       {
         "date": "01/26",
         "actual": -0.39,
-        "prediction": null,
+        "prediction": -0.39,
         "isPrediction": false
       },
       {
         "date": "02/26",
         "actual": -0.21,
-        "prediction": null,
-        "isPrediction": false
+        "prediction": -0.5,
+        "phase": "La Nina",
+        "isPrediction": true
       },
       {
         "date": "03/26",
         "actual": 0.11,
-        "prediction": 0.11,
-        "isPrediction": false
+        "prediction": -0.295,
+        "phase": "Netral",
+        "isPrediction": true
       },
       {
         "date": "04/26",
         "actual": 0.46,
-        "prediction": 0.067,
-        "isPrediction": true
-      },
-      {
-        "date": "05/26",
-        "actual": 0.95,
-        "prediction": 0.241,
-        "isPrediction": true
-      },
-      {
-        "date": "06/26",
-        "actual": 1.39,
-        "prediction": 0.415,
+        "prediction": -0.091,
+        "phase": "Netral",
         "isPrediction": true
       }
     ],
     "6": [
       {
+        "date": "10/25",
+        "actual": -0.57,
+        "prediction": null,
+        "isPrediction": false
+      },
+      {
+        "date": "11/25",
+        "actual": -0.61,
+        "prediction": null,
+        "isPrediction": false
+      },
+      {
         "date": "12/25",
         "actual": -0.6,
         "prediction": null,
@@ -4756,60 +4774,66 @@ export const realData = {
       {
         "date": "01/26",
         "actual": -0.39,
-        "prediction": null,
+        "prediction": -0.39,
         "isPrediction": false
       },
       {
         "date": "02/26",
         "actual": -0.21,
-        "prediction": null,
-        "isPrediction": false
+        "prediction": -0.5,
+        "phase": "La Nina",
+        "isPrediction": true
       },
       {
         "date": "03/26",
         "actual": 0.11,
-        "prediction": 0.11,
-        "isPrediction": false
+        "prediction": -0.295,
+        "phase": "Netral",
+        "isPrediction": true
       },
       {
         "date": "04/26",
         "actual": 0.46,
-        "prediction": 0.067,
+        "prediction": -0.091,
+        "phase": "Netral",
         "isPrediction": true
       },
       {
         "date": "05/26",
         "actual": 0.95,
-        "prediction": 0.241,
+        "prediction": 0.002,
+        "phase": "Netral",
         "isPrediction": true
       },
       {
         "date": "06/26",
         "actual": 1.39,
-        "prediction": 0.415,
+        "prediction": 0.095,
+        "phase": "Netral",
         "isPrediction": true
       },
       {
         "date": "07/26",
         "actual": 1.8,
-        "prediction": 0.501,
-        "isPrediction": true
-      },
-      {
-        "date": "08/26",
-        "actual": 2.16,
-        "prediction": 0.587,
-        "isPrediction": true
-      },
-      {
-        "date": "09/26",
-        "actual": 2.46,
-        "prediction": 0.673,
+        "prediction": 0.188,
+        "phase": "Netral",
         "isPrediction": true
       }
     ],
     "9": [
       {
+        "date": "10/25",
+        "actual": -0.57,
+        "prediction": null,
+        "isPrediction": false
+      },
+      {
+        "date": "11/25",
+        "actual": -0.61,
+        "prediction": null,
+        "isPrediction": false
+      },
+      {
         "date": "12/25",
         "actual": -0.6,
         "prediction": null,
@@ -4818,78 +4842,87 @@ export const realData = {
       {
         "date": "01/26",
         "actual": -0.39,
-        "prediction": null,
+        "prediction": -0.39,
         "isPrediction": false
       },
       {
         "date": "02/26",
         "actual": -0.21,
-        "prediction": null,
-        "isPrediction": false
+        "prediction": -0.5,
+        "phase": "La Nina",
+        "isPrediction": true
       },
       {
         "date": "03/26",
         "actual": 0.11,
-        "prediction": 0.11,
-        "isPrediction": false
+        "prediction": -0.295,
+        "phase": "Netral",
+        "isPrediction": true
       },
       {
         "date": "04/26",
         "actual": 0.46,
-        "prediction": 0.067,
+        "prediction": -0.091,
+        "phase": "Netral",
         "isPrediction": true
       },
       {
         "date": "05/26",
         "actual": 0.95,
-        "prediction": 0.241,
+        "prediction": 0.002,
+        "phase": "Netral",
         "isPrediction": true
       },
       {
         "date": "06/26",
         "actual": 1.39,
-        "prediction": 0.415,
+        "prediction": 0.095,
+        "phase": "Netral",
         "isPrediction": true
       },
       {
         "date": "07/26",
         "actual": 1.8,
-        "prediction": 0.501,
+        "prediction": 0.188,
+        "phase": "Netral",
         "isPrediction": true
       },
       {
         "date": "08/26",
         "actual": 2.16,
-        "prediction": 0.587,
+        "prediction": 0.171,
+        "phase": "Netral",
         "isPrediction": true
       },
       {
         "date": "09/26",
         "actual": 2.46,
-        "prediction": 0.673,
+        "prediction": 0.153,
+        "phase": "Netral",
         "isPrediction": true
       },
       {
         "date": "10/26",
         "actual": null,
-        "prediction": 0.627,
-        "isPrediction": true
-      },
-      {
-        "date": "11/26",
-        "actual": null,
-        "prediction": 0.58,
-        "isPrediction": true
-      },
-      {
-        "date": "12/26",
-        "actual": null,
-        "prediction": 0.534,
+        "prediction": 0.136,
+        "phase": "Netral",
         "isPrediction": true
       }
     ],
     "12": [
       {
+        "date": "10/25",
+        "actual": -0.57,
+        "prediction": null,
+        "isPrediction": false
+      },
+      {
+        "date": "11/25",
+        "actual": -0.61,
+        "prediction": null,
+        "isPrediction": false
+      },
+      {
         "date": "12/25",
         "actual": -0.6,
         "prediction": null,
@@ -4898,91 +4931,91 @@ export const realData = {
       {
         "date": "01/26",
         "actual": -0.39,
-        "prediction": null,
+        "prediction": -0.39,
         "isPrediction": false
       },
       {
         "date": "02/26",
         "actual": -0.21,
-        "prediction": null,
-        "isPrediction": false
+        "prediction": -0.5,
+        "phase": "La Nina",
+        "isPrediction": true
       },
       {
         "date": "03/26",
         "actual": 0.11,
-        "prediction": 0.11,
-        "isPrediction": false
+        "prediction": -0.295,
+        "phase": "Netral",
+        "isPrediction": true
       },
       {
         "date": "04/26",
         "actual": 0.46,
-        "prediction": 0.067,
+        "prediction": -0.091,
+        "phase": "Netral",
         "isPrediction": true
       },
       {
         "date": "05/26",
         "actual": 0.95,
-        "prediction": 0.241,
+        "prediction": 0.002,
+        "phase": "Netral",
         "isPrediction": true
       },
       {
         "date": "06/26",
         "actual": 1.39,
-        "prediction": 0.415,
+        "prediction": 0.095,
+        "phase": "Netral",
         "isPrediction": true
       },
       {
         "date": "07/26",
         "actual": 1.8,
-        "prediction": 0.501,
+        "prediction": 0.188,
+        "phase": "Netral",
         "isPrediction": true
       },
       {
         "date": "08/26",
         "actual": 2.16,
-        "prediction": 0.587,
+        "prediction": 0.171,
+        "phase": "Netral",
         "isPrediction": true
       },
       {
         "date": "09/26",
         "actual": 2.46,
-        "prediction": 0.673,
+        "prediction": 0.153,
+        "phase": "Netral",
         "isPrediction": true
       },
       {
         "date": "10/26",
         "actual": null,
-        "prediction": 0.627,
+        "prediction": 0.136,
+        "phase": "Netral",
         "isPrediction": true
       },
       {
         "date": "11/26",
         "actual": null,
-        "prediction": 0.58,
+        "prediction": 0.04,
+        "phase": "Netral",
         "isPrediction": true
       },
       {
         "date": "12/26",
         "actual": null,
-        "prediction": 0.534,
+        "prediction": -0.056,
+        "phase": "Netral",
         "isPrediction": true
       },
       {
         "date": "01/27",
         "actual": null,
-        "prediction": 0.337,
-        "isPrediction": true
-      },
-      {
-        "date": "02/27",
-        "actual": null,
-        "prediction": 0.14,
-        "isPrediction": true
-      },
-      {
-        "date": "03/27",
-        "actual": null,
-        "prediction": -0.057,
+        "prediction": -0.152,
+        "phase": "Netral",
         "isPrediction": true
       }
     ]

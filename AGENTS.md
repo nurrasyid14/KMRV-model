@@ -13,6 +13,7 @@ python src/rainfall_prepro.py            # must run before preprocessing
 python src/preprocessing.py --overwrite  # rebuild dataset/climate_dataset.zarr
 python src/verify_zarr.py                # check all Zarr groups
 python scripts/export_dashboard_data.py  # CSV + model artifacts -> frontend/src/data/realData.js
+python scripts/export_dashboard_data.py --origin latest  # anchor on latest feature month instead of the default 2026-01
 cd frontend
 npm install
 npm run dev                              # Vite dev server

@@ -39,9 +39,15 @@ const phaseLabel = (value) => {
   return 'Netral';
 };
 
-const monthLabel = (label) => {
-  if (!label) return '—';
-  const [month, year] = label.split('/');
+const monthYearFromISO = (value, fallback = '—') => {
+  if (!value) return fallback;
+  const [year, month] = value.split('-');
+  return `${INDO_MONTHS_MAP[month] || month} ${year}`;
+};
+
+const monthYearFromShort = (value, fallback = '—') => {
+  if (!value) return fallback;
+  const [month, year] = value.split('/');
   return `${INDO_MONTHS_MAP[month] || month} 20${year}`;
 };
 
@@ -150,19 +156,26 @@ function OverviewPage() {
   const latestYear = endParts[0] || '2026';
   const startYear = (meta?.datasetStart || '2016-01').split('-')[0] || '2016';
   const totalObsCount = meta?.rows || history?.length || 123;
+  const originLabel = monthYearFromISO(meta?.forecastOrigin, 'Januari 2026');
 
   const h1PredItem = forecastSeries?.['1']?.find((d) => d.isPrediction);
   const h1PredVal = h1PredItem?.prediction;
+  const h1PredTarget = monthYearFromShort(h1PredItem?.date);
+  const h1PredPhase = h1PredItem?.phase || phaseLabel(h1PredVal);
   const h1Acc = evaluation?.['1']?.accuracy?.test ?? 93.8;
 
   const h3PredList = forecastSeries?.['3']?.filter((d) => d.isPrediction) || [];
   const h3PredItem = h3PredList[h3PredList.length - 1];
   const h3PredVal = h3PredItem?.prediction;
+  const h3PredTarget = monthYearFromShort(h3PredItem?.date);
+  const h3PredPhase = h3PredItem?.phase || phaseLabel(h3PredVal);
   const h3Acc = evaluation?.['3']?.accuracy?.test ?? 68.8;
 
   const h6PredList = forecastSeries?.['6']?.filter((d) => d.isPrediction) || [];
   const h6PredItem = h6PredList[h6PredList.length - 1];
   const h6PredVal = h6PredItem?.prediction;
+  const h6PredTarget = monthYearFromShort(h6PredItem?.date);
+  const h6PredPhase = h6PredItem?.phase || phaseLabel(h6PredVal);
   const h6Acc = evaluation?.['6']?.accuracy?.test ?? 50.0;
 
   return (
@@ -426,17 +439,19 @@ function OverviewPage() {
         {/* Right: Proyeksi Model */}
         <div className="fig-card">
           <h2 className="fig-card-title">Proyeksi Model:</h2>
-          <p className="fig-card-subtitle">Ringkasan proyeksi ONI horizon 1, 3, dan 6 bulan</p>
+          <p className="fig-card-subtitle">
+            Ringkasan proyeksi ONI horizon 1, 3, dan 6 bulan · origin {originLabel}
+          </p>
 
           <div
             className="mini-pred-card"
             style={{ backgroundColor: '#EAF7C9', border: '1px solid #D7EC9A' }}
           >
             <div className="mini-pred-header" style={{ color: '#3E6B4F' }}>
-              PREDIKSI ONI · HORIZON 1 BULAN (APR 2026)
+              PREDIKSI ONI · HORIZON 1 BULAN ({h1PredTarget})
             </div>
             <div className="mini-pred-title" style={{ color: '#1E3A2B' }}>
-              {h1PredVal != null ? `${signed(h1PredVal)} °C` : '+0,07 °C'} · Fase Netral
+              {h1PredVal != null ? `${signed(h1PredVal)} °C` : '—'} · Fase {h1PredPhase}
             </div>
             <div className="mini-pred-note" style={{ color: '#5F6B60' }}>
               Akurasi uji {h1Acc.toFixed(1).replace('.', ',')}% · sangat layak
@@ -448,10 +463,10 @@ function OverviewPage() {
             style={{ backgroundColor: '#F8EFDF', border: '1px solid #EAD7B0' }}
           >
             <div className="mini-pred-header" style={{ color: '#A9761F' }}>
-              PREDIKSI ONI · HORIZON 3 BULAN (JUN 2026)
+              PREDIKSI ONI · HORIZON 3 BULAN ({h3PredTarget})
             </div>
             <div className="mini-pred-title" style={{ color: '#7A5A2E' }}>
-              {h3PredVal != null ? `${signed(h3PredVal)} °C` : '+0,42 °C'} · Fase Netral
+              {h3PredVal != null ? `${signed(h3PredVal)} °C` : '—'} · Fase {h3PredPhase}
             </div>
             <div className="mini-pred-note" style={{ color: '#7A5A2E' }}>
               Akurasi uji {h3Acc.toFixed(1).replace('.', ',')}%* · semu (dominan Netral)
@@ -463,10 +478,10 @@ function OverviewPage() {
             style={{ backgroundColor: '#F7E7E1', border: '1px solid #EBC7BD' }}
           >
             <div className="mini-pred-header" style={{ color: '#B4553F' }}>
-              PREDIKSI ONI · HORIZON 6 BULAN (SEP 2026)
+              PREDIKSI ONI · HORIZON 6 BULAN ({h6PredTarget})
             </div>
             <div className="mini-pred-title" style={{ color: '#8F4635' }}>
-              {h6PredVal != null ? `${signed(h6PredVal)} °C` : '+0,67 °C'} · Fase El Niño
+              {h6PredVal != null ? `${signed(h6PredVal)} °C` : '—'} · Fase {h6PredPhase}
             </div>
             <div className="mini-pred-note" style={{ color: '#8F4635' }}>
               Akurasi uji {h6Acc.toFixed(1).replace('.', ',')}% · tidak andal
@@ -1025,10 +1040,14 @@ function ForecastPage() {
   const splitX = x(splitIdx);
 
   const splitItem = hasSeries ? series[splitIdx] : null;
-  const splitDateParts = splitItem?.date ? splitItem.date.split('/') : ['03', '26'];
-  const splitMonthName = INDO_MONTHS_MAP[splitDateParts[0]] || 'Maret';
-  const splitYear = `20${splitDateParts[1] || '26'}`;
+  const originParts = (meta?.forecastOrigin || '2026-01').split('-');
+  const splitDateParts = splitItem?.date
+    ? splitItem.date.split('/')
+    : [originParts[1], originParts[0].slice(2)];
+  const splitMonthName = INDO_MONTHS_MAP[splitDateParts[0]] || 'Januari';
+  const splitYear = `20${splitDateParts[1] || originParts[0].slice(2)}`;
   const splitLabel = `${splitMonthName} ${splitYear}`;
+  const originLabel = monthYearFromISO(meta?.forecastOrigin, splitLabel);
 
   // Actual observations: history plus months after the forecast origin that
   // already have a verified NOAA ONI value.
@@ -1064,40 +1083,25 @@ function ForecastPage() {
         .map((d) => ({ ...d, gap: d.actual - d.prediction }))
     : [];
   const validationCount = validationRows.length;
-  const validationMae = validationCount
-    ? validationRows.reduce((sum, d) => sum + Math.abs(d.gap), 0) / validationCount
-    : null;
-  const validationRmse = validationCount
-    ? Math.sqrt(validationRows.reduce((sum, d) => sum + d.gap * d.gap, 0) / validationCount)
-    : null;
-  const validationMax = validationRows.reduce(
-    (worst, d) => (!worst || Math.abs(d.gap) > Math.abs(worst.gap) ? d : worst),
-    null
-  );
-  const phaseMatches = validationRows.filter(
-    (d) => phaseLabel(d.actual) === phaseLabel(d.prediction)
-  ).length;
-
-  const targetItem = hasSeries ? series[series.length - 1] : null;
-  const targetValidated =
-    targetItem &&
-    targetItem.actual !== null &&
-    targetItem.actual !== undefined &&
-    targetItem.prediction !== null &&
-    targetItem.prediction !== undefined;
-  const targetGap = targetValidated ? targetItem.actual - targetItem.prediction : null;
 
   const yTicks = [];
   for (let tick = Math.ceil(min / 0.5) * 0.5; tick <= max + 1e-9; tick += 0.5) {
     yTicks.push(Number(tick.toFixed(1)));
   }
 
+  const targetShortLabel = (h) => {
+    const [year, month] = (meta?.forecastOrigin || '2026-01').split('-').map(Number);
+    const target = new Date(year, month - 1 + h, 1);
+    const short = ['JAN', 'FEB', 'MAR', 'APR', 'MEI', 'JUN', 'JUL', 'AGU', 'SEP', 'OKT', 'NOV', 'DES'];
+    return `${short[target.getMonth()]} ${target.getFullYear()}`;
+  };
+
   const HORIZONS_META = [
     {
       h: 1,
-      badge: '★ PREDIKSI 1 BULAN (APR 2026)',
+      badge: `★ PREDIKSI 1 BULAN (${targetShortLabel(1)})`,
       title: 'Cukup Andal untuk Fase',
-      defaultVal: '+0,07 °C (Netral)',
+      defaultVal: '—',
       desc: 'Dari 16 bulan uji, 15 tebakannya tepat (93,8%). ONI RMSE mencapai 0,198 °C dengan performa stabil pada variasi fase. Sangat layak digunakan sebagai rujukan operasional.',
       activeTheme: 'card-primary-dark',
       badgeColor: '#C9F26B',
@@ -1107,9 +1111,9 @@ function ForecastPage() {
     },
     {
       h: 3,
-      badge: '▲ PREDIKSI 3 BULAN (JUN 2026)',
+      badge: `▲ PREDIKSI 3 BULAN (${targetShortLabel(3)})`,
       title: 'Akurasi Semu (Bias Netral)',
-      defaultVal: '+0,42 °C (Netral)',
+      defaultVal: '—',
       desc: 'Akurasi uji 68,8% (11 dari 16 benar) bersifat semu karena model memprediksi seluruh sampel sebagai Netral. Saat diuji pada fase aktif saat validasi, akurasinya hanya 23,1%. Bukan bukti model pintar.',
       activeTheme: 'card-amber-dark',
       badgeColor: '#FBBF24',
@@ -1119,9 +1123,9 @@ function ForecastPage() {
     },
     {
       h: 6,
-      badge: '✕ PREDIKSI 6 BULAN (SEP 2026)',
+      badge: `✕ PREDIKSI 6 BULAN (${targetShortLabel(6)})`,
       title: 'Kurang Andal',
-      defaultVal: '+0,67 °C (El Niño)',
+      defaultVal: '—',
       desc: 'Akurasi uji 50,0% dengan RMSE ONI 0,982 °C. Akumulasi error proyeksi jangka panjang dan barrier prediktabilitas musim semi ENSO membuat horizon ini tidak disarankan untuk keputusan kritis.',
       activeTheme: 'card-rose-dark',
       badgeColor: '#FDA4AF',
@@ -1131,7 +1135,7 @@ function ForecastPage() {
     },
     {
       h: 9,
-      badge: '✕ PREDIKSI 9 BULAN (DES 2026)',
+      badge: `✕ PREDIKSI 9 BULAN (${targetShortLabel(9)})`,
       title: 'Tidak Andal (Drift Jangka Panjang)',
       defaultVal: 'Prakiraan 9 Bulan',
       desc: 'Proyeksi 9 bulan melampaui musim semi dan gugur 2026. Akumulasi galat multi-step dan sinyal laut-atmosfer yang melemah membuat model empiris kehilangan korelasi prediktif.',
@@ -1143,7 +1147,7 @@ function ForecastPage() {
     },
     {
       h: 12,
-      badge: '✕ PREDIKSI 12 BULAN (MAR 2027)',
+      badge: `✕ PREDIKSI 12 BULAN (${targetShortLabel(12)})`,
       title: 'Eksperimental / Batas Fisik Terlampaui',
       defaultVal: 'Prakiraan 12 Bulan',
       desc: 'Proyeksi 1 tahun penuh melintasi siklus musim semi ENSO (SPB). Tanpa asimilasi dinamika fluida laut 3D, model statistik-AI murni menghasilkan estimasi berderau tinggi.',
@@ -1555,6 +1559,18 @@ function ForecastPage() {
                   ? y(d.actual)
                   : y(d.prediction);
               const placeBelow = anchorY < 120;
+              // Status describes whichever value the tooltip shows as primary:
+              // the observation when one exists, otherwise the projection.
+              const displayPhase =
+                isFuture && !hasActual
+                  ? d.phase || phaseLabel(d.prediction)
+                  : phaseLabel(primaryValue);
+              const phaseDotColor =
+                displayPhase === 'El Niño'
+                  ? '#fb923c'
+                  : displayPhase === 'La Niña'
+                  ? '#60a5fa'
+                  : '#C9F26B';
 
               return (
                 <div
@@ -1656,23 +1672,18 @@ function ForecastPage() {
                   >
                     <span
                       style={{
-                        color:
-                          primaryValue >= 0.5
-                            ? '#fb923c'
-                            : primaryValue <= -0.5
-                            ? '#60a5fa'
-                            : '#C9F26B',
+                        color: phaseDotColor,
                         fontWeight: 'bold',
                         fontSize: '11px'
                       }}
                     >
                       ●
                     </span>
-                    <span>Status: {phaseLabel(primaryValue)}</span>
+                    <span>Status: {displayPhase}</span>
                   </div>
                   {isFuture && hasActual && hasPrediction && (
                     <div style={{ fontSize: '10px', color: '#D7E0D4', marginTop: '2px' }}>
-                      Fase prediksi: {phaseLabel(d.prediction)}
+                      Fase prediksi: {d.phase || phaseLabel(d.prediction)}
                     </div>
                   )}
                 </div>
@@ -1715,7 +1726,7 @@ function ForecastPage() {
                 verticalAlign: 'middle'
               }}
             ></span>
-            Proyeksi Causal LSTM (origin Maret 2026)
+            Proyeksi Causal LSTM (origin {splitLabel})
           </span>
           {validationCount > 0 && (
             <span>
@@ -1745,180 +1756,16 @@ function ForecastPage() {
             color: '#94a3b8'
           }}
         >
-          Sumber: histori <span style={{ fontFamily: 'var(--font-mono)' }}>{meta?.datasetStart || '2016-01'}</span>–
+          Sumber: histori dataset <span style={{ fontFamily: 'var(--font-mono)' }}>{meta?.datasetStart || '2016-01'}</span>–
           <span style={{ fontFamily: 'var(--font-mono)' }}>{meta?.datasetEnd || '2026-03'}</span> dari{' '}
-          <span style={{ fontFamily: 'var(--font-mono)' }}>dataset/features_master_unscaled.csv</span>; observasi
-          pasca-origin dari <span style={{ fontFamily: 'var(--font-mono)' }}>dataset/data_oni/oni.csv</span>{' '}
+          <span style={{ fontFamily: 'var(--font-mono)' }}>dataset/features_master_unscaled.csv</span>; forecast origin{' '}
+          <span style={{ fontFamily: 'var(--font-mono)' }}>{originLabel}</span>; observasi pasca-origin dari{' '}
+          <span style={{ fontFamily: 'var(--font-mono)' }}>dataset/data_oni/oni.csv</span>{' '}
           (NOAA CPC); prediksi dari checkpoint{' '}
           <span style={{ fontFamily: 'var(--font-mono)' }}>model/enso_ensemble_*m</span>. Tidak ada data dummy
           atau panggilan jaringan untuk data.
         </div>
       </div>
-
-      {/* Out-of-sample validation: observations that arrived after the forecast origin */}
-      {validationCount > 0 && (
-        <div className="fig-card" style={{ marginBottom: '18px' }}>
-          <div className="validation-header">
-            <div>
-              <h2 className="fig-card-title">Validasi Out-of-Sample: Proyeksi vs Observasi NOAA</h2>
-              <p className="fig-card-subtitle" style={{ marginBottom: 0 }}>
-                Forecast origin Maret 2026 · observasi sesudahnya tidak dipakai saat prediksi · gap = observasi − prediksi · fase dihitung dari ambang ONI NOAA
-              </p>
-            </div>
-            <span className="validation-pill">{validationCount} bulan tervalidasi</span>
-          </div>
-
-          <div className={`validation-target ${targetValidated ? 'is-validated' : 'is-pending'}`}>
-            <div className="validation-target-head">
-              <span className="validation-target-kicker">TARGET HORIZON {horizon} BULAN</span>
-              <span className="validation-target-date">{monthLabel(targetItem?.date)}</span>
-              <span className={`validation-status ${targetValidated ? 'ok' : 'pending'}`}>
-                {targetValidated ? 'Tervalidasi' : 'Belum teramati'}
-              </span>
-            </div>
-            <div className="validation-target-values">
-              <div>
-                <span className="validation-target-label">Prediksi model</span>
-                <strong className="validation-target-value">
-                  {targetItem ? `${signed(targetItem.prediction)} °C` : '—'}
-                </strong>
-              </div>
-              <div>
-                <span className="validation-target-label">Observasi NOAA</span>
-                <strong className="validation-target-value">
-                  {targetValidated ? `${signed(targetItem.actual)} °C` : '—'}
-                </strong>
-              </div>
-              <div>
-                <span className="validation-target-label">Gap</span>
-                <strong className={`validation-target-value ${targetValidated ? 'is-gap' : ''}`}>
-                  {targetValidated ? `${signed(targetGap)} °C` : 'Belum tersedia'}
-                </strong>
-              </div>
-            </div>
-          </div>
-
-          <div className="validation-metric-grid">
-            <div className="validation-metric-box">
-              <span className="validation-metric-label">MAE lintasan</span>
-              <span className="validation-metric-value">
-                {validationMae != null ? `${fmt(validationMae, 2)} °C` : '—'}
-              </span>
-              <span className="validation-metric-sub">Semua bulan tervalidasi</span>
-            </div>
-            <div className="validation-metric-box">
-              <span className="validation-metric-label">RMSE lintasan</span>
-              <span className="validation-metric-value">
-                {validationRmse != null ? `${fmt(validationRmse, 2)} °C` : '—'}
-              </span>
-              <span className="validation-metric-sub">Penalti error besar</span>
-            </div>
-            <div className="validation-metric-box">
-              <span className="validation-metric-label">Gap terbesar</span>
-              <span className="validation-metric-value">
-                {validationMax ? `${signed(validationMax.gap)} °C` : '—'}
-              </span>
-              <span className="validation-metric-sub">
-                {validationMax ? monthLabel(validationMax.date) : '—'}
-              </span>
-            </div>
-            <div className="validation-metric-box">
-              <span className="validation-metric-label">Fase ONI cocok</span>
-              <span className="validation-metric-value">{phaseMatches}/{validationCount}</span>
-              <span className="validation-metric-sub">Ambang NOAA</span>
-            </div>
-          </div>
-
-          <div className="grid-2col validation-body">
-            <div className="cl-table-wrap">
-              <table className="cl-table">
-                <thead>
-                  <tr>
-                    <th>BULAN</th>
-                    <th>PREDIKSI</th>
-                    <th>OBSERVASI</th>
-                    <th>GAP</th>
-                    <th>FASE</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {validationRows.map((d) => {
-                    const absGap = Math.abs(d.gap);
-                    const isTarget = targetItem && d.date === targetItem.date;
-                    const phaseMatch = phaseLabel(d.actual) === phaseLabel(d.prediction);
-                    return (
-                      <tr key={d.date} className={isTarget ? 'validation-row-target' : ''}>
-                        <td style={{ fontFamily: 'var(--font-mono)', fontWeight: 600 }}>
-                          {monthLabel(d.date)}
-                          {isTarget && <span className="validation-target-tag">target</span>}
-                        </td>
-                        <td style={{ fontFamily: 'var(--font-mono)' }}>{signed(d.prediction)}</td>
-                        <td style={{ fontFamily: 'var(--font-mono)' }}>{signed(d.actual)}</td>
-                        <td
-                          style={{
-                            fontFamily: 'var(--font-mono)',
-                            fontWeight: 700,
-                            color:
-                              absGap >= 1 ? '#b91c1c' : absGap >= 0.5 ? '#c2410c' : '#15803d'
-                          }}
-                        >
-                          {signed(d.gap)}
-                        </td>
-                        <td>
-                          <span
-                            className={`cl-badge ${phaseMatch ? 'cl-badge-correct' : 'cl-badge-wrong'}`}
-                          >
-                            {phaseMatch ? 'Cocok' : 'Meleset'}
-                          </span>
-                        </td>
-                      </tr>
-                    );
-                  })}
-                </tbody>
-              </table>
-            </div>
-
-            <div className="validation-conclusion">
-              <div className="validation-conclusion-title">Apa yang ditunjukkan gap ini?</div>
-              {validationCount === 1 ? (
-                <p>
-                  Pada {monthLabel(validationRows[0].date)}, model memprediksi{' '}
-                  {signed(validationRows[0].prediction)} °C sedangkan observasi NOAA{' '}
-                  {signed(validationRows[0].actual)} °C — gap {signed(validationRows[0].gap)} °C.
-                </p>
-              ) : (
-                <p>
-                  Pada {monthLabel(validationRows[0].date)}–
-                  {monthLabel(validationRows[validationCount - 1].date)}, model memprediksi{' '}
-                  {signed(validationRows[0].prediction)} s.d.{' '}
-                  {signed(validationRows[validationCount - 1].prediction)} °C, sedangkan observasi
-                  NOAA bergerak {signed(validationRows[0].actual)} s.d.{' '}
-                  {signed(validationRows[validationCount - 1].actual)} °C. Gap melebar ke{' '}
-                  {signed(validationMax.gap)} °C pada {monthLabel(validationMax.date)}; kategori
-                  fase cocok {phaseMatches}/{validationCount} bulan.
-                </p>
-              )}
-              <p className="validation-conclusion-note">
-                {targetValidated
-                  ? `Target horizon ${horizon} bulan (${monthLabel(targetItem.date)}) sudah teramati, jadi selisih ini adalah galat out-of-sample nyata — bukan estimasi atau interpolasi.`
-                  : `Target akhir horizon ${horizon} bulan (${monthLabel(targetItem?.date)}) belum teramati. Tabel hanya memvalidasi bulan yang sudah memiliki observasi NOAA.`}
-              </p>
-              <p className="validation-conclusion-note">
-                Kecocokan fase dihitung dari nilai ONI memakai ambang NOAA (≥ +0,5 °C / ≤ −0,5 °C),
-                bukan dari output classifier XGBoost. Bulan di antara horizon native model
-                diinterpolasi linear.
-              </p>
-              {horizon >= 9 && (
-                <p className="validation-conclusion-warn">
-                  Catatan: bulan April–September 2026 pada lintasan ini diprediksi oleh model horizon
-                  1/3/6 bulan; target native {horizon} bulan ({monthLabel(targetItem?.date)}) belum
-                  teramati. Proyeksi setelah September 2026 juga belum dapat divalidasi.
-                </p>
-              )}
-            </div>
-          </div>
-        </div>
-      )}
 
       {/* Single Dynamic Horizon Detail Card */}
       {(() => {
@@ -1927,7 +1774,7 @@ function ForecastPage() {
         const hPredSeries = forecastSeries?.[horizon] || [];
         const lastPred = hPredSeries.filter((d) => d.isPrediction).slice(-1)[0];
         const dynamicOni = lastPred
-          ? `${signed(lastPred.prediction)} °C (${lastPred.prediction >= 0.5 ? 'El Niño' : lastPred.prediction <= -0.5 ? 'La Niña' : 'Netral'})`
+          ? `${signed(lastPred.prediction)} °C (${lastPred.phase || phaseLabel(lastPred.prediction)})`
           : currentMeta.defaultVal;
 
         const testAccStr = evalItem?.accuracy?.test != null ? `${evalItem.accuracy.test.toFixed(1).replace('.', ',')}%` : '—';
