@@ -58,6 +58,20 @@ def phase(value: float) -> str:
     return "Netral"
 
 
+def display_value(value: float, digits: int = 3) -> float:
+    """Round for display without stepping across the +/-0.5 phase boundary.
+
+    A prediction of -0.4999486 must not be shown as -0.50: the phase label would
+    then disagree with the number on screen. Boundary-adjacent values keep extra
+    digits instead.
+    """
+    shown = round(value, digits)
+    while shown in (0.5, -0.5) and shown != value and digits < 8:
+        digits += 1
+        shown = round(value, digits)
+    return shown
+
+
 def split_for(date: pd.Timestamp) -> str:
     if date < pd.Timestamp("2022-01-01"):
         return "train"
@@ -514,9 +528,10 @@ def generate_data(
                 val = None
 
             # Classify the phase from the value that is actually displayed, so
-            # the label can never contradict the shown number (-0.4999 -> -0.50
-            # is La Nina, not Netral).
-            shown_val = None if val is None else round(val, 3)
+            # the label can never contradict the shown number. display_value()
+            # keeps boundary-adjacent predictions off the +/-0.5 line, which is
+            # what makes this page agree with the classification table.
+            shown_val = None if val is None else display_value(val)
 
             targets_for_h.append({
                 "date": label,

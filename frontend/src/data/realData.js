@@ -4700,8 +4700,8 @@ export const realData = {
       {
         "date": "02/26",
         "actual": -0.21,
-        "prediction": -0.5,
-        "phase": "La Nina",
+        "prediction": -0.4999,
+        "phase": "Netral",
         "isPrediction": true
       }
     ],
@@ -4733,8 +4733,8 @@ export const realData = {
       {
         "date": "02/26",
         "actual": -0.21,
-        "prediction": -0.5,
-        "phase": "La Nina",
+        "prediction": -0.4999,
+        "phase": "Netral",
         "isPrediction": true
       },
       {
@@ -4780,8 +4780,8 @@ export const realData = {
       {
         "date": "02/26",
         "actual": -0.21,
-        "prediction": -0.5,
-        "phase": "La Nina",
+        "prediction": -0.4999,
+        "phase": "Netral",
         "isPrediction": true
       },
       {
@@ -4848,8 +4848,8 @@ export const realData = {
       {
         "date": "02/26",
         "actual": -0.21,
-        "prediction": -0.5,
-        "phase": "La Nina",
+        "prediction": -0.4999,
+        "phase": "Netral",
         "isPrediction": true
       },
       {
@@ -4937,8 +4937,8 @@ export const realData = {
       {
         "date": "02/26",
         "actual": -0.21,
-        "prediction": -0.5,
-        "phase": "La Nina",
+        "prediction": -0.4999,
+        "phase": "Netral",
         "isPrediction": true
       },
       {

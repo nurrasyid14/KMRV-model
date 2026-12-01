@@ -32,6 +32,17 @@ const signed = (value, digits = 2) => {
   return `${value >= 0 ? '+' : '−'}${fmt(Math.abs(value), digits)}`;
 };
 
+// Prediction values that sit just inside the neutral band would round onto the
+// ±0,5 boundary and contradict their phase label, so they keep two extra digits.
+const signedOni = (value, digits = 2) => {
+  const nearBoundary =
+    value !== null &&
+    value !== undefined &&
+    !isNaN(value) &&
+    Math.abs(Math.abs(value) - 0.5) < 0.5 * 10 ** -digits;
+  return signed(value, nearBoundary ? digits + 2 : digits);
+};
+
 const phaseLabel = (value) => {
   if (value === null || value === undefined || isNaN(value)) return '—';
   if (value >= 0.5) return 'El Niño';
@@ -451,7 +462,7 @@ function OverviewPage() {
               PREDIKSI ONI · HORIZON 1 BULAN ({h1PredTarget})
             </div>
             <div className="mini-pred-title" style={{ color: '#1E3A2B' }}>
-              {h1PredVal != null ? `${signed(h1PredVal)} °C` : '—'} · Fase {h1PredPhase}
+              {h1PredVal != null ? `${signedOni(h1PredVal)} °C` : '—'} · Fase {h1PredPhase}
             </div>
             <div className="mini-pred-note" style={{ color: '#5F6B60' }}>
               Akurasi uji {h1Acc.toFixed(1).replace('.', ',')}% · sangat layak
@@ -466,7 +477,7 @@ function OverviewPage() {
               PREDIKSI ONI · HORIZON 3 BULAN ({h3PredTarget})
             </div>
             <div className="mini-pred-title" style={{ color: '#7A5A2E' }}>
-              {h3PredVal != null ? `${signed(h3PredVal)} °C` : '—'} · Fase {h3PredPhase}
+              {h3PredVal != null ? `${signedOni(h3PredVal)} °C` : '—'} · Fase {h3PredPhase}
             </div>
             <div className="mini-pred-note" style={{ color: '#7A5A2E' }}>
               Akurasi uji {h3Acc.toFixed(1).replace('.', ',')}%* · semu (dominan Netral)
@@ -481,7 +492,7 @@ function OverviewPage() {
               PREDIKSI ONI · HORIZON 6 BULAN ({h6PredTarget})
             </div>
             <div className="mini-pred-title" style={{ color: '#8F4635' }}>
-              {h6PredVal != null ? `${signed(h6PredVal)} °C` : '—'} · Fase {h6PredPhase}
+              {h6PredVal != null ? `${signedOni(h6PredVal)} °C` : '—'} · Fase {h6PredPhase}
             </div>
             <div className="mini-pred-note" style={{ color: '#8F4635' }}>
               Akurasi uji {h6Acc.toFixed(1).replace('.', ',')}% · tidak andal
@@ -1628,7 +1639,7 @@ function ForecastPage() {
                           color: '#D7E0D4'
                         }}
                       >
-                        ONI Prediksi: {signed(d.prediction)} °C
+                        ONI Prediksi: {signedOni(d.prediction)} °C
                       </div>
                       <div
                         style={{
@@ -1656,7 +1667,7 @@ function ForecastPage() {
                         marginBottom: '3px'
                       }}
                     >
-                      {isFuture ? 'ONI Prediksi' : 'ONI Observasi'}: {signed(primaryValue)} °C
+                      {isFuture ? 'ONI Prediksi' : 'ONI Observasi'}: {signedOni(primaryValue)} °C
                     </div>
                   )}
 
@@ -1774,7 +1785,7 @@ function ForecastPage() {
         const hPredSeries = forecastSeries?.[horizon] || [];
         const lastPred = hPredSeries.filter((d) => d.isPrediction).slice(-1)[0];
         const dynamicOni = lastPred
-          ? `${signed(lastPred.prediction)} °C (${lastPred.phase || phaseLabel(lastPred.prediction)})`
+          ? `${signedOni(lastPred.prediction)} °C (${lastPred.phase || phaseLabel(lastPred.prediction)})`
           : currentMeta.defaultVal;
 
         const testAccStr = evalItem?.accuracy?.test != null ? `${evalItem.accuracy.test.toFixed(1).replace('.', ',')}%` : '—';
